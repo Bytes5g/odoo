@@ -7,6 +7,7 @@ import { FOOTER_COPYRIGHT } from "./footer_option_plugin";
 import { HEADER_TEMPLATE } from "./header/header_option_plugin";
 import { TopMenuVisibilityOption } from "./website_page_config_option";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { BreadCrumbOption } from "./breadcrumb_option_plugin";
 
 export const TOP_MENU_VISIBILITY = after(HEADER_TEMPLATE);
 export const HIDE_FOOTER = after(FOOTER_COPYRIGHT);
@@ -20,6 +21,7 @@ class WebsitePageConfigOptionPlugin extends Plugin {
             SetWebsiteHeaderVisibilityAction,
             SetWebsiteFooterVisibleAction,
             SetPageWebsiteDirtyAction,
+            SetWebsiteBreadCrumbVisibilityAction,
         },
         builder_options: [
             withSequence(TOP_MENU_VISIBILITY, {
@@ -32,6 +34,15 @@ class WebsitePageConfigOptionPlugin extends Plugin {
                     doesPageOptionExist: this.doesPageOptionExist.bind(this),
                 },
             }),
+            {
+                OptionComponent: BreadCrumbOption,
+                selector: ".o_page_breadcrumb",
+                editableOnly: false,
+                groups: ["website.group_website_designer"],
+                props: {
+                    doesPageOptionExist: this.doesPageOptionExist.bind(this),
+                },
+            },
             withSequence(HIDE_FOOTER, {
                 template: "website.HideFooterOption",
                 selector:
@@ -45,13 +56,24 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         save_handlers: this.onSave.bind(this),
     };
 
-    getVisibilityItem() {
-        const isHidden = this.document
-            .querySelector("#wrapwrap > header")
-            .classList.contains("o_snippet_invisible");
-        const isOverlay = this.document
-            .getElementById("wrapwrap")
-            .classList.contains("o_header_overlay");
+    getVisibilityItem(selector) {
+        let el = null;
+        let isOverlay = null;
+        if (selector === "header") {
+            el = this.document.querySelector("#wrapwrap > header");
+            isOverlay = this.document
+                .getElementById("wrapwrap")
+                .classList.contains("o_header_overlay");
+        } else if (selector === "breadcrumb") {
+            el = this.document.querySelector("#wrapwrap div.o_page_breadcrumb");
+            isOverlay = this.document
+                .querySelector("main")
+                .classList.contains("o_breadcrumb_overlay");
+        }
+        if (!el) {
+            return "regular";
+        }
+        const isHidden = el.classList.contains("o_snippet_invisible");
         return isOverlay ? "overTheContent" : isHidden ? "hidden" : "regular";
     }
 
@@ -61,10 +83,18 @@ class WebsitePageConfigOptionPlugin extends Plugin {
             .classList.contains("o_snippet_invisible");
     }
 
-    getColorValue(attribute, classPrefix) {
-        const headerEl = this.document.querySelector("#wrapwrap > header");
-        const matchingClass = [...headerEl.classList].find((cls) => cls.startsWith(classPrefix));
-        return matchingClass || rgbaToHex(headerEl.style.getPropertyValue(attribute));
+    getColorValue(selector, attribute, classPrefix) {
+        let el = null;
+        if (selector === "header") {
+            el = this.document.querySelector("#wrapwrap > header");
+        } else if (selector === "breadcrumb") {
+            el = this.document.querySelector("#wrapwrap div.o_page_breadcrumb");
+        }
+        if (!el) {
+            return null;
+        }
+        const matchingClass = [...el.classList].find((cls) => cls.startsWith(classPrefix));
+        return matchingClass || rgbaToHex(el.style.getPropertyValue(attribute));
     }
 
     setDirty() {
@@ -75,13 +105,20 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         if (!this.isDirty) {
             return;
         }
-        const item = this.getVisibilityItem();
+        const headerItem = this.getVisibilityItem("header");
+        const breadcrumbItem = this.getVisibilityItem("breadcrumb");
+
         const pageOptions = {
-            header_overlay: () => item === "overTheContent",
-            header_color: () => this.getColorValue("background-color", "bg-"),
-            header_text_color: () => this.getColorValue("color", "text-"),
-            header_visible: () => item !== "hidden",
+            header_overlay: () => headerItem === "overTheContent",
+            header_color: () => this.getColorValue("header", "background-color", "bg-"),
+            header_text_color: () => this.getColorValue("header", "color", "text-"),
+            header_visible: () => headerItem !== "hidden",
             footer_visible: () => !this.getFooterVisibility(),
+
+            breadcrumb_overlay: () => breadcrumbItem === "overTheContent",
+            breadcrumb_color: () => this.getColorValue("breadcrumb", "background-color", "bg-"),
+            breadcrumb_text_color: () => this.getColorValue("breadcrumb", "color", "text-"),
+            breadcrumb_visible: () => breadcrumbItem !== "hidden",
         };
 
         const args = {};
@@ -123,70 +160,125 @@ export class BaseWebsitePageConfigAction extends BuilderAction {
         this.websitePageConfig = this.dependencies.websitePageConfigOptionPlugin;
         this.visibility = this.dependencies.visibility;
         this.history = this.dependencies.history;
-        this.visibilityHandlers = {
+        this.headerVisibilityHandlers = this.getVisibilityHandlers("header");
+        this.breadcrumbVisibilityHandlers = this.getVisibilityHandlers("breadcrumb");
+    }
+
+    getVisibilityHandlers(type) {
+        return {
             overTheContent: () => {
-                this.setHeaderOverlay(true);
-                this.setHeaderVisible(false);
+                this.setOverlay(type, true);
+                this.setVisible(type, false);
             },
             regular: () => {
-                this.setHeaderOverlay(false);
-                this.setHeaderVisible(false);
-                this.resetHeaderColor();
-                this.resetTextColor();
+                this.setOverlay(type, false);
+                this.setVisible(type, false);
+                this.resetColor(type);
+                this.resetTextColor(type);
             },
             hidden: () => {
-                this.setHeaderOverlay(false);
-                this.setHeaderVisible(true);
-                this.resetHeaderColor();
-                this.resetTextColor();
+                this.setOverlay(type, false);
+                this.setVisible(type, true);
+                this.resetColor(type);
+                this.resetTextColor(type);
             },
         };
     }
 
-    setHeaderOverlay(shouldApply) {
-        this.document.getElementById("wrapwrap").classList.toggle("o_header_overlay", shouldApply);
+    setOverlay(type, shouldApply) {
+        let doc = null;
+        if (type === "header") {
+            doc = this.document.getElementById("wrapwrap");
+        } else if (type === "breadcrumb") {
+            doc = this.document.querySelector("main");
+        }
+        if (!doc) {
+            return;
+        }
+        doc.classList.toggle(`o_${type}_overlay`, shouldApply);
+        this.document.defaultView.dispatchEvent(new Event("resize"));
     }
 
-    setHeaderVisible(shouldApply) {
-        const headerEl = this.document.querySelector("#wrapwrap > header");
-        headerEl.classList.toggle("d-none", shouldApply);
-        headerEl.classList.toggle("o_snippet_invisible", shouldApply);
-        this.visibility.onOptionVisibilityUpdate(headerEl, !shouldApply);
+    setVisible(type, shouldApply) {
+        let el = null;
+        if (type === "header") {
+            el = this.document.querySelector("#wrapwrap > header");
+        } else if (type === "breadcrumb") {
+            el = this.document.querySelector("#wrapwrap div.o_page_breadcrumb");
+        }
+        if (!el) {
+            return;
+        }
+        el.classList.toggle("d-none", shouldApply);
+        el.classList.toggle("o_snippet_invisible", shouldApply);
+        this.visibility.onOptionVisibilityUpdate(el, !shouldApply);
     }
 
-    resetHeaderColor() {
-        const headerEl = this.document.querySelector("#wrapwrap > header");
-        headerEl.style.removeProperty("background-color");
-        headerEl.classList.forEach((cls) => {
+    resetColor(type) {
+        let el = null;
+        if (type === "header") {
+            el = this.document.querySelector("#wrapwrap > header");
+        } else if (type === "breadcrumb") {
+            el = this.document.querySelector("#wrapwrap div.o_page_breadcrumb");
+        }
+        if (!el) {
+            return;
+        }
+        el.style.removeProperty("background-color");
+        el.classList.forEach((cls) => {
             if (cls.startsWith("bg-o-color-")) {
-                headerEl.classList.remove(cls);
+                el.classList.remove(cls);
             }
         });
     }
 
-    resetTextColor() {
-        const headerEl = this.document.querySelector("#wrapwrap > header");
-        headerEl.style.removeProperty("color");
-        headerEl.classList.forEach((cls) => {
+    resetTextColor(type) {
+        let el = null;
+        if (type === "header") {
+            el = this.document.querySelector("#wrapwrap > header");
+        } else if (type === "breadcrumb") {
+            el = this.document.querySelector("#wrapwrap div.o_page_breadcrumb");
+        }
+        if (!el) {
+            return;
+        }
+        el.style.removeProperty("color");
+        el.classList.forEach((cls) => {
             if (cls.startsWith("text-o-color-")) {
-                headerEl.classList.remove(cls);
+                el.classList.remove(cls);
             }
         });
     }
 }
+
+export class SetWebsiteBreadCrumbVisibilityAction extends BaseWebsitePageConfigAction {
+    static id = "setWebsiteBreadCrumbVisibility";
+    isApplied({ value }) {
+        return this.websitePageConfig.getVisibilityItem("breadcrumb") === value;
+    }
+    apply({ value }) {
+        const lastValue = this.websitePageConfig.getVisibilityItem("breadcrumb");
+        this.history.applyCustomMutation({
+            apply: () => this.breadcrumbVisibilityHandlers[value](),
+            revert: () => this.breadcrumbVisibilityHandlers[lastValue](),
+        });
+        this.websitePageConfig.setDirty();
+    }
+}
+
 export class SetWebsiteHeaderVisibilityAction extends BaseWebsitePageConfigAction {
     static id = "setWebsiteHeaderVisibility";
     apply({ editingElement, value: headerPositionValue }) {
-        const lastValue = this.websitePageConfig.getVisibilityItem();
+        const lastValue = this.websitePageConfig.getVisibilityItem("header");
         this.history.applyCustomMutation({
-            apply: () => this.visibilityHandlers[headerPositionValue](),
-            revert: () => this.visibilityHandlers[lastValue](),
+            apply: () => this.headerVisibilityHandlers[headerPositionValue](),
+            revert: () => this.headerVisibilityHandlers[lastValue](),
         });
 
         this.websitePageConfig.setDirty();
     }
     isApplied({ editingElement, value }) {
-        return this.websitePageConfig.getVisibilityItem() === value;
+        return this.websitePageConfig.getVisibilityItem("header") === value;
     }
 }
 export class SetWebsiteFooterVisibleAction extends BaseWebsitePageConfigAction {
