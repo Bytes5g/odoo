@@ -16,6 +16,21 @@ export class Composer extends Record {
         });
     }
 
+    /**
+     * @param {Function} cb - callback to be called before label insertion
+     * @param {string} label - text to insert
+     * @param {number} position - insertion position
+     */
+    insertMention(cb, label, position) {
+        cb();
+        const before = this.composerText.substring(0, position);
+        const after = this.composerText.substring(position);
+        this.composerText = before + label + " " + after;
+        this.selection.start = before.length + label.length + 1;
+        this.selection.end = this.selection.start;
+        this.forceCursorMove = true;
+    }
+
     attachments = fields.Many("ir.attachment");
     /** @type {boolean} */
     emailAddSignature = true;
