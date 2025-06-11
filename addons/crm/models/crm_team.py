@@ -459,11 +459,20 @@ class CrmTeam(models.Model):
                 population_index = population.index(team)
                 population.pop(population_index)
                 weights.pop(population_index)
+                _logger.info("[Assign Cron] Successfully assigned %s leads to %s team (ID: %d).", teams_data[team]["assigned"], team.name, team.id)
                 continue
 
             # assign + deduplicate and concatenate results in teams_data to keep some history
             candidate_lead = teams_data[team]["leads"][0]
-            assign_res = team._allocate_leads_deduplicate(candidate_lead, duplicates_cache=duplicates_lead_cache)
+
+            try:
+                assign_res = team._allocate_leads_deduplicate(candidate_lead, duplicates_cache=duplicates_lead_cache)
+            except Exception as e:
+                self._log_team_data(teams_data, global_data)
+                _logger.error("[Assign Lead] Crash while assigning lead %s (ID: %d) to %s team (ID: %d). Error: %s", candidate_lead.name, candidate_lead.id, team.name, team.id, str(e))
+                _logger.error("[Assign Lead] %d leads (IDs: %s) assigned to %s team (ID: %d) before crash.", len(teams_data[team]["assigned"]), list(teams_data[team]["assigned"]), team.name, team.id)
+                raise
+
             for key in ('assigned', 'merged', 'duplicates'):
                 teams_data[team][key].update(assign_res[key])
                 leads_done_ids.update(assign_res[key])
@@ -485,6 +494,10 @@ class CrmTeam(models.Model):
             self.env.cr.commit()
 
         # some final log
+        self._log_team_data(teams_data, global_data)
+        return teams_data
+
+    def _log_team_data(self, teams_data, global_data):
         _logger.info('## Assigned %s leads', (len(global_data['assigned']) + len(global_data['merged'])))
         for team, team_data in teams_data.items():
             _logger.info(
@@ -493,7 +506,6 @@ class CrmTeam(models.Model):
             _logger.info(
                 '\tLeads: direct assign %s / merge result %s / duplicates merged: %s',
                 team_data['assigned'], team_data['merged'], team_data['duplicates'])
-        return teams_data
 
     def _allocate_leads_deduplicate(self, leads, duplicates_cache=None):
         """ Assign leads to sales team given by self by calling lead tool
