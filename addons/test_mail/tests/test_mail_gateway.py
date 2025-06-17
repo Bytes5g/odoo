@@ -2544,6 +2544,30 @@ class TestMailGatewayReplies(MailGatewayCommon):
                             'res_id': gateway_record.id,
                         })
 
+    def test_routing_with_out_of_office(self):
+        """ Test email exchanges with out-of-office messages activated, to check
+        gateway support """
+        self.user_admin.notification_type = 'email'
+
+        with self.mock_datetime_and_now(datetime(2025, 6, 17, 14, 15, 59)):
+            self._setup_out_of_office(self.user_employee)
+            with self.mock_mail_gateway(), self.mock_mail_app():
+                record = self.format_and_process(
+                    MAIL_TEMPLATE, self.email_from,
+                    self.alias.alias_full_name,
+                    subject='Gateway Creation',
+                )
+            record.with_user(self.user_admin).message_subscribe(partner_ids=self.user_employee.partner_id.ids)
+            self.assertEqual(len(self._new_msgs), 1)
+
+            with self.mock_mail_gateway(), self.mock_mail_app():
+                record.with_user(self.user_admin).message_post(
+                    body='Reply',
+                    message_type='comment',
+                    subtype_id=self.env.ref('mail.mt_comment').id,
+                )
+            self.assertEqual(len(self._new_msgs), 2, 'Reply + OOOO message')
+
 
 @tagged('mail_gateway', 'mail_thread')
 class TestMailThreadCC(MailCommon):
