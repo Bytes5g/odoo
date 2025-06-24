@@ -414,13 +414,31 @@ class TestRatingPerformance(FullBaseMailPerformance):
     @users('employee')
     @warmup
     def test_rating_last_value_perfs_with_rating_mixin(self):
+<<<<<<< 865459ed5acd8be7e7f4e522bfb969bdaf8f9341
         with self.assertQueryCount(employee=277):  # tmf: 277
+||||||| 55b326b2190f2a591edf1c354f36d7d15a2b577b
+        with self.assertQueryCount(employee=256):  # tmf: 256
+=======
+        with self.assertQueryCount(employee=276):  # tmf: 256
+>>>>>>> 5027189341cb1a3b1a9110579342d618390ff3ff
             self.create_ratings('mail.test.rating')
 
+<<<<<<< 865459ed5acd8be7e7f4e522bfb969bdaf8f9341
         with self.assertQueryCount(employee=305):  # tmf: 305
+||||||| 55b326b2190f2a591edf1c354f36d7d15a2b577b
+        with self.assertQueryCount(employee=285):  # tmf: 285
+=======
+        with self.assertQueryCount(employee=305):  # tmf: 285
+>>>>>>> 5027189341cb1a3b1a9110579342d618390ff3ff
             self.apply_ratings(1)
 
+<<<<<<< 865459ed5acd8be7e7f4e522bfb969bdaf8f9341
         with self.assertQueryCount(employee=284):  # tmf: 284
+||||||| 55b326b2190f2a591edf1c354f36d7d15a2b577b
+        with self.assertQueryCount(employee=264):  # tmf: 264
+=======
+        with self.assertQueryCount(employee=284):  # tmf: 264
+>>>>>>> 5027189341cb1a3b1a9110579342d618390ff3ff
             self.apply_ratings(5)
 
         with self.assertQueryCount(employee=1):

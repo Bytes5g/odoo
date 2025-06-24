@@ -43,6 +43,7 @@ class TestUIPortal(TestPortal):
             "portal_copy_link_tour",
             login=self.user_employee.login,
         )
+<<<<<<< 865459ed5acd8be7e7f4e522bfb969bdaf8f9341
 
     def test_load_more(self):
         self.env["mail.message"].create(
@@ -62,3 +63,13 @@ class TestUIPortal(TestPortal):
             "load_more_tour",
             login=self.user_employee.login,
         )
+||||||| 55b326b2190f2a591edf1c354f36d7d15a2b577b
+=======
+
+    def test_rating_record_portal(self):
+        record_rating = self.env["mail.test.rating"].create({"name": "Test rating record"})
+        self.start_tour(
+            f"/my/test_portal_rating_records/{record_rating.id}?token={record_rating._portal_ensure_token()}",
+            "portal_rating_tour",
+        )
+>>>>>>> 5027189341cb1a3b1a9110579342d618390ff3ff
