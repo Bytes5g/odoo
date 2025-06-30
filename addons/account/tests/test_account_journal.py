@@ -6,7 +6,8 @@ from unittest.mock import patch
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.account.models.account_payment_method import AccountPaymentMethod
 from odoo.addons.mail.tests.common import MailCommon
-from odoo.tests import Form, tagged
+from odoo.addons.test_mail.data import test_mail_data
+from odoo.tests import Form, tagged, new_test_user
 from odoo.exceptions import UserError, ValidationError
 from odoo import Command
 
@@ -398,3 +399,22 @@ class TestAccountJournalAlias(AccountTestInvoicingCommon, MailCommon):
             {'balance': 15.0, 'account_id': self.company_data['default_account_tax_sale'].id},
             {'balance': -115.0, 'account_id': autobalance_account.id},
         ])
+
+    def test_send_email_to_alias_from_other_company(self):
+        user_company_2 = new_test_user(
+            self.env,
+            name='company 2 user',
+            login='company_2_user',
+            password='company_2_user',
+            email='company_2_user@test.com',
+            company_id=self.company_data_2['company'].id
+        )
+        account_move_email = test_mail_data.MAIL_EML_ATTACHMENT.format(
+            msg_id="<test-account-move-alias-id>",
+            subject='purchase test mail',
+            to=self.company_data['default_journal_purchase'].alias_email,
+            email_from=user_company_2.email,
+            references='',
+        )
+        self.env['mail.thread'].message_process('account.move', account_move_email)
+        assert self.env['account.move'].search([('invoice_source_email', '=', 'company_2_user@test.com')])
