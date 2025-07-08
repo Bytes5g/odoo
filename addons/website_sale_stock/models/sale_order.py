@@ -18,7 +18,16 @@ class SaleOrder(models.Model):
             if not order.warehouse_id:
                 order.warehouse_id = self.env.user._get_default_warehouse_id()
 
-    def _verify_updated_quantity(self, order_line, product_id, new_qty, uom_id, **kwargs):
+    def _verify_updated_quantity(
+        self,
+        order_line,
+        product_id,
+        new_qty,
+        uom_id,
+        *,
+        aggregate_warning=False,
+        **kwargs,
+    ):
         self.ensure_one()
         product = self.env['product.product'].browse(product_id)
         if product.is_storable and not product.allow_out_of_stock_order:
@@ -39,27 +48,46 @@ class SaleOrder(models.Model):
                 if allowed_line_qty > 0:
                     if order_line:
                         order_line._set_shop_warning_stock(total_cart_qty, available_qty)
+                        returned_warning = order_line.shop_warning
                     else:
-                        self.shop_warning = self.env._(
-                            "You ask for %(desired_qty)s products but only %(available_qty)s is"
+                        returned_warning = self.env._(
+                            "You ask for %(desired_qty)s %(product)s but only %(available_qty)s"
                             " available.",
-                            desired_qty=total_cart_qty, available_qty=available_qty
+                            desired_qty=total_cart_qty,
+                            product=product.name,
+                            available_qty=self._format_qty(available_qty),
                         )
-                    returned_warning = order_line.shop_warning or self.shop_warning
                 elif order_line:
                     # Line will be deleted
-                    self.shop_warning = self.env._(
-                        "Some products became unavailable and your cart has been updated. We're"
-                        " sorry for the inconvenience."
+                    self._append_shop_warning(
+                        self.env._(
+                            "Some products became unavailable and your cart has been updated. We're"
+                            " sorry for the inconvenience.",
+                        ),
+                        aggregate_warning=aggregate_warning,
                     )
                     returned_warning = self.shop_warning
                 else:
-                    self.shop_warning = self.env._(
-                        "The item has not been added to your cart since it is not available."
+                    self._append_shop_warning(
+                        self.env._(
+                            "%(product)s has not been added to your cart since it is not available.",
+                            product=product.name,
+                        ),
+                        aggregate_warning=aggregate_warning,
                     )
                     returned_warning = self.shop_warning
                 return allowed_line_qty, returned_warning
         return super()._verify_updated_quantity(order_line, product_id, new_qty, uom_id, **kwargs)
+
+    def _append_shop_warning(self, message, aggregate_warning):
+        if not aggregate_warning or not self.shop_warning:
+            self.shop_warning = message
+        else:
+            self.shop_warning = f"{self.shop_warning}\n{message}"
+
+    def _format_qty(self, qty):
+        """Format qty as int if it has no decimals, else keep decimals."""
+        return int(qty) if float(qty).is_integer() else qty
 
     def _get_cart_and_free_qty(self, product):
         """Get cart quantity and free quantity for given product.
