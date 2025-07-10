@@ -3,7 +3,7 @@
 import { _t } from "@web/core/l10n/translation";
 import { Component, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
-import { deserializeDateTime } from "@web/core/l10n/dates";
+import { usePos } from "@point_of_sale/app/store/pos_hook";
 
 /**
  * @props {models.Order} order
@@ -15,6 +15,7 @@ export class SaleOrderRow extends Component {
 
     setup() {
         this.ui = useState(useService("ui"));
+        this.pos = usePos();
     }
     get order() {
         return this.props.order;
@@ -32,7 +33,7 @@ export class SaleOrderRow extends Component {
         return this.order.name;
     }
     get date() {
-        return deserializeDateTime(this.order.date_order).toFormat("yyyy-MM-dd HH:mm a");
+        return this.pos.getLocalDateTime(this.order.date_order);
     }
     get partner() {
         const partner = this.order.partner_id;
