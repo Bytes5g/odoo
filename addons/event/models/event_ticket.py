@@ -42,6 +42,8 @@ class EventEventTicket(models.Model):
     seats_available = fields.Integer(string='Available Seats', compute='_compute_seats', store=False)
     seats_used = fields.Integer(string='Used Seats', compute='_compute_seats', store=False)
     seats_taken = fields.Integer(string="Taken Seats", compute="_compute_seats", store=False)
+    limit_max_per_order = fields.Integer(string='Limit per Order', default=0,
+        help="Maximum of this product per order.\nSet to 0 to ignore this rule")
     is_sold_out = fields.Boolean(
         'Sold Out', compute='_compute_is_sold_out', help='Whether seats are not available for this ticket.')
     # reports
@@ -120,6 +122,19 @@ class EventEventTicket(models.Model):
                 raise UserError(_('The stop date cannot be earlier than the start date. '
                                   'Please check ticket %(ticket_name)s', ticket_name=ticket.name))
 
+    @api.constrains('limit_max_per_order', 'seats_max')
+    def _constrains_limit_max_per_order(self):
+        for ticket in self:
+            if ticket.seats_max and ticket.limit_max_per_order > ticket.seats_max:
+                raise UserError(_('The limit per order cannot be greater than the maximum seats number. '
+                                  'Please check ticket %(ticket_name)s', ticket_name=ticket.name))
+            if ticket.limit_max_per_order > ticket.event_id.EVENT_MAX_TICKETS:
+                raise UserError(_('The limit per order cannot be greater than %(limit_orderable)s. '
+                                  'Please check ticket %(ticket_name)s', limit_orderable=ticket.event_id.EVENT_MAX_TICKETS, ticket_name=ticket.name))
+            if ticket.limit_max_per_order < 0:
+                raise UserError(_('The limit per order must be positive. '
+                                  'Please check ticket %(ticket_name)s', ticket_name=ticket.name))
+
     @api.depends('seats_max', 'seats_available')
     @api.depends_context('name_with_seats_availability')
     def _compute_display_name(self):
@@ -142,6 +157,20 @@ class EventEventTicket(models.Model):
                     count=formatLang(self.env, ticket.seats_available, digits=0),
                 )
             ticket.display_name = name
+
+    def _get_current_limit_per_order(self, event_slot_id=False):
+        """ Compute the maximum possible number of tickets for an order, taking
+        into account the presence of slots if applicable. """
+        if not self.seats_limited:
+            return self.limit_max_per_order or self.event_id.EVENT_MAX_TICKETS  # above EVENT_MAX_TICKETS, performance (maybe security) issues could appear
+        elif self.seats_available:
+            if event_slot_id:
+                slot = self.env['event.slot'].browse(int(event_slot_id))
+                return min(slot.seats_available, self.limit_max_per_order or slot.seats_available)
+            else:
+                return min(self.seats_available, self.limit_max_per_order or self.seats_available)
+        else:
+            return 0
 
     def _get_ticket_multiline_description(self):
         """ Compute a multiline description of this ticket. It is used when ticket
