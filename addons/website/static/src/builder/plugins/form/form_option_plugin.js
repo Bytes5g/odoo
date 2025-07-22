@@ -57,6 +57,7 @@ export class FormOptionPlugin extends Plugin {
         "replaceField",
         "prepareConditionInputs",
         "setLabelsMark",
+        "setEmailField",
     ];
     resources = {
         builder_header_middle_buttons: [
@@ -80,6 +81,9 @@ export class FormOptionPlugin extends Plugin {
             },
         ],
         clone_disabled_reason_providers: ({ el, reasons }) => {
+            if (el.classList.contains("s_send_a_copy_field")) {
+                reasons.push(_t("You can't duplicate this field, for the option 'Send a Copy'."));
+            }
             if (
                 el.classList.contains("s_website_form_field") &&
                 !el.classList.contains("s_website_form_custom")
@@ -91,6 +95,9 @@ export class FormOptionPlugin extends Plugin {
             }
         },
         remove_disabled_reason_providers: ({ el, reasons }) => {
+            if (el.classList.contains("s_send_a_copy_field")) {
+                reasons.push(_t("This field is mandatory for the option 'Send a Copy'."));
+            }
             if (el.classList.contains("s_website_form_model_required")) {
                 reasons.push(
                     _t(
@@ -158,6 +165,7 @@ export class FormOptionPlugin extends Plugin {
             SetVisibilityDependencyAction,
             SetFormCustomFieldValueListAction,
             PropertyAction,
+            PrepareEmailFieldAction,
         },
         force_not_editable_selector: ".s_website_form form",
         force_editable_selector: [
@@ -476,6 +484,41 @@ export class FormOptionPlugin extends Plugin {
         const newFieldEl = renderField(field);
         fieldEl.insertAdjacentElement("afterend", newFieldEl);
         this.dependencies["builderOptions"].setNextTarget(newFieldEl);
+    }
+    setEmailField(formEl) {
+        const emailInputEl =
+            formEl.querySelector("input[name='email_from']") ||
+            formEl.querySelector("input[name='email']") ||
+            formEl.querySelector("input[name='partner_email']");
+        if (emailInputEl) {
+            const emailFieldEl = emailInputEl.closest("div[data-name='Field']");
+            if (!emailFieldEl.classList.contains("s_website_form_model_required")) {
+                if (emailFieldEl.classList.contains("s_website_form_required")) {
+                    emailFieldEl.classList.add("s_send_copy_already_required");
+                }
+                emailFieldEl.classList.add("s_send_a_copy_field");
+                emailFieldEl.classList.add("s_website_form_required");
+                this.setLabelsMark(formEl);
+                this.dependencies.builderOptions.updateContainers(emailFieldEl, {
+                    forceUpdate: true,
+                });
+            }
+        } else {
+            const field = getCustomField("email", _t("Your Email"), "email_from");
+            field.formatInfo = getDefaultFormat(formEl);
+            const fieldEl = renderField(field);
+            const locationEl = formEl.querySelector(
+                ".s_website_form_submit, .s_website_form_recaptcha"
+            );
+            fieldEl.classList.add(
+                "s_send_a_copy_field",
+                "s_send_a_copy_field_remove",
+                "s_website_form_required"
+            );
+            fieldEl.classList.remove("s_website_form_custom");
+            locationEl.insertAdjacentElement("beforebegin", fieldEl);
+            this.setLabelsMark(formEl);
+        }
     }
     /**
      * To be used in load for any action that uses getActiveField or
@@ -829,6 +872,21 @@ export class SelectAction extends BuilderAction {
             parseInt(modelId),
             loadResult.formInfo
         );
+
+        const emailInputEl =
+            el.querySelector("input[name='email_from']") ||
+            el.querySelector("input[name='email']") ||
+            el.querySelector("input[name='partner_email']");
+
+        if (emailInputEl) {
+            const emailFieldEl = emailInputEl.closest("div[data-name='Field']");
+            if (emailFieldEl.classList.contains("s_website_form_model_required")) {
+                el.classList.add("o_send_a_copy");
+            }
+        }
+        if (el.classList.contains("o_send_a_copy")) {
+            this.dependencies.websiteFormOption.setEmailField(el);
+        }
     }
     isApplied({ editingElement: el, value: modelId }) {
         const models = this.dependencies.websiteFormOption.getModelsCache(el);
@@ -1280,6 +1338,31 @@ class PropertyAction extends BuilderAction {
 
     apply({ editingElement, params: { property, format } = {}, value }) {
         editingElement[property] = format ? format(value) : value;
+    }
+}
+
+export class PrepareEmailFieldAction extends BuilderAction {
+    static id = "prepareEmailField";
+    static dependencies = ["websiteFormOption", "builderOptions"];
+    apply({ editingElement: formEl }) {
+        this.dependencies.websiteFormOption.setEmailField(formEl);
+    }
+    clean({ editingElement: formEl }) {
+        formEl.querySelector("div.s_send_a_copy_field_remove")?.remove();
+        const email_field = formEl.querySelector("div.s_send_a_copy_field");
+        if (email_field) {
+            email_field.classList.remove("s_send_a_copy_field");
+            if (!email_field.classList.contains("s_send_copy_already_required")) {
+                email_field.classList.remove("s_website_form_required");
+                this.dependencies.websiteFormOption.setLabelsMark(formEl);
+                this.dependencies.builderOptions.updateContainers(email_field, {
+                    forceUpdate: true,
+                });
+            }
+        }
+    }
+    isApplied({ editingElement: formEl }) {
+        return !!formEl.classList.contains("o_send_a_copy");
     }
 }
 

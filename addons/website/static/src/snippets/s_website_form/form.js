@@ -379,6 +379,12 @@ export class Form extends Interaction {
             formData.append(key, value);
         }
 
+        if (this.el.classList.contains("o_send_a_copy")) {
+            // Prepare email template fields (refactored)
+            const emailTemplateFields = this.buildEmailTemplateFields(this.el);
+            formData.append("send_a_copy", JSON.stringify(emailTemplateFields));
+        }
+
         // Post form and handle result
         post(this.el.getAttribute("action") + (this.el.dataset.force_action || this.el.dataset.model_name), formData)
             .then(async (resultData) => {
@@ -495,6 +501,36 @@ export class Form extends Interaction {
             inputEl.classList.remove("d-none");
             delete inputEl.fileList;
         });
+    }
+
+
+    buildEmailTemplateFields(formEl) {
+        const emailTemplateFields = {};
+        const fd = new FormData(formEl);
+        const seenKeys = new Set();
+
+        for (const [key] of fd) {
+            if (seenKeys.has(key)) continue; // avoid duplicate work
+            seenKeys.add(key);
+
+            const values = fd.getAll(key).filter((v) => !(v instanceof File) && v.trim() !== "");
+            if (!values.length) continue;
+
+            // Find input element to locate label
+            const inputEl = formEl.querySelector(`[name="${CSS.escape(key)}"]`);
+            if (!inputEl) continue;
+
+            const fieldWrapper = inputEl.closest(
+                ".s_website_form_field:not(.s_website_form_dnone)"
+            );
+            const labelEl = fieldWrapper?.querySelector(".s_website_form_label_content");
+            const label = labelEl?.innerText?.trim() || "";
+            if (!label) continue;
+
+            // Assign values
+            emailTemplateFields[label] = values.length > 1 ? values.join(", ") : values[0];
+        }
+        return emailTemplateFields;
     }
 
     checkErrorFields(errorFields) {
