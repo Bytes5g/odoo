@@ -27,11 +27,27 @@ patch(Message.prototype, {
         this.action = useService("action");
         this.avatarCard = usePopover(AvatarCardPopover);
     },
+    get attClass() {
+        return {
+            ...super.attClass,
+            "bg-view shadow-sm": this.message.needaction && this.env.inChatter,
+        };
+    },
     get authorAvatarAttClass() {
         return {
             ...super.authorAvatarAttClass,
             "o_redirect cursor-pointer": this.hasAuthorClickable(),
         };
+    },
+    get onRightSwipe() {
+        if (this.hasTouch() && this.props.message.canMoveToInbox(this.props.thread)) {
+            return {
+                action: () => this.message.moveToInbox(this.props.thread),
+                bgColor: "bg-secondary",
+                icon: "fa-eye-slash",
+            };
+        }
+        return super.onRightSwipe;
     },
     getAuthorAttClass() {
         return {
