@@ -165,7 +165,7 @@ export class Base extends WithLazyGetterTrap {
         }
     }
 
-    setDirty() {
+    setDirty(skip = false) {
         if (typeof this.id === "number") {
             this.models.commands[this.model.name].update.add(this.id);
         }
