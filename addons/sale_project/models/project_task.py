@@ -238,3 +238,10 @@ class ProjectTask(models.Model):
                 ('project_id', '!=', False),
             ],
         ])
+
+    def _get_template_default_context_whitelist(self):
+        return [
+            *super()._get_template_default_context_whitelist(),
+            'sale_line_id',
+            'from_sale_order_action',
+        ]

@@ -847,6 +847,15 @@ class ProjectProject(models.Model):
             [('allow_billable', '=', False)],
         ])
 
+    def _get_relevant_sale_line(self):
+        """Return the relevant SOL for the project."""
+        if self.sale_line_id:
+            return self.sale_line_id
+        sale_order = self.sale_order_id
+        if not sale_order and self.env.context.get("from_sale_order_action") and self.env.context.get("active_model") == "sale.order":
+            sale_order = self.env["sale.order"].browse(self.env.context.get("active_id"))
+        return sale_order.order_line.filtered(lambda l: l.project_id == self)[:1]
+
     def action_view_tasks(self):
         if self.env.context.get('generate_milestone'):
             line_id = self.env.context.get('default_sale_line_id')
@@ -863,6 +872,14 @@ class ProjectProject(models.Model):
         action = super().action_view_tasks()
         action['context']['hide_partner'] = self._get_hide_partner()
         action['context']['allow_billable'] = self.allow_billable
+        context = dict(action.get("context", {}))
+        if self.env.context.get("from_sale_order_action"):
+            context.pop("search_default_open_tasks", None)
+            sol = self._get_relevant_sale_line()
+            if sol:
+                context["default_sale_line_id"] = sol.id
+                context["default_sale_order_id"] = self.sale_order_id.id
+        action["context"] = context
         return action
 
     def action_open_project_vendor_bills(self):
@@ -920,4 +937,5 @@ class ProjectProject(models.Model):
         return [
             *super()._get_template_default_context_whitelist(),
             'allow_billable',
+            'from_sale_order_action',
         ]
