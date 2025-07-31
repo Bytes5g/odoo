@@ -6,7 +6,20 @@ export class RestaurantOrderCourse extends Base {
     static pythonModel = "restaurant.order.course";
 
     get name() {
+        if (this.order_id.config.enable_course_allocation && this.models["pos.course"].length) {
+            return this.getDefaultCourseName();
+        }
         return _t("Course") + " " + this.index;
+    }
+    getDefaultCourseName() {
+        const firstLine = this.line_ids[0];
+        const lineCategories = firstLine?.product_id?.parentPosCategIds || [];
+
+        const matchingCourse = this.models["pos.course"].find((course) =>
+            course.categoryIds.some((catId) => lineCategories.includes(catId))
+        );
+
+        return matchingCourse ? matchingCourse.courseName : _t("Course") + " " + this.index;
     }
     isSelected() {
         return this.order_id?.uiState.selected_course_uuid === this.uuid;
