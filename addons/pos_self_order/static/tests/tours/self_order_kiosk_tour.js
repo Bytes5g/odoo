@@ -18,7 +18,15 @@ registry.category("web_tour.tours").add("self_kiosk_each_table_takeaway_in", {
         CartPage.checkProduct("Coca-Cola", "2.53", "1"),
         Utils.clickBtn("Order"),
         Numpad.click("3"),
+<<<<<<< 9e8d5cf60c97cddca75891b55bcdbe9d0aab1009
         Utils.clickBtn("Order"),
+||||||| f337573ffc2642524b50608e2990270c69e8e547
+        Utils.clickBtn("Pay"),
+=======
+        Utils.clickBtn("Pay"),
+        ConfirmationPage.orderNumberShown(),
+        ConfirmationPage.orderNumberIs("K", "3"),
+>>>>>>> d42b8947a09bc734b9ef27929dec605891dc5e3d
         Utils.clickBtn("Close"),
         Utils.checkIsNoBtn("My Order"),
         Utils.clickBtn("Order Now"),
