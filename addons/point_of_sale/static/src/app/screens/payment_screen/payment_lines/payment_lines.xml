@@ -2,7 +2,7 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="point_of_sale.PaymentScreenPaymentLines">
-            <div class="paymentlines d-flex flex-column overflow-y-auto gap-2 mb-3">
+            <div class="paymentlines d-flex flex-column overflow-y-auto gap-2 mb-1">
                 <t t-foreach="props.paymentLines" t-as="line" t-key="line.uuid">
                     <t t-if="line.isSelected()">
                         <div t-attf-class="paymentline selected d-flex align-items-center rounded-3"
