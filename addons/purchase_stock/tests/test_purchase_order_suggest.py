@@ -778,7 +778,7 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
             'default_warehouse_id': po.picking_type_id.warehouse_id.id,
             'default_product_ids': [product.id],
         }
-        self.assertEstimatedPrice(po_2, context, 20, based_on='one_week', days=7)  # No pricelist --> should use standard price
+        self.assertEstimatedPrice(po_2, context_2, 20, based_on='one_week', days=7)  # No pricelist --> should use standard price
 
     def test_purchase_order_suggest_search_panel_ux(self):
         """ Tests the purchase catalog suggest component, in particular:

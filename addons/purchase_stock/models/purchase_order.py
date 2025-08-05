@@ -133,13 +133,28 @@ class PurchaseOrder(models.Model):
         action['views'][0] = (kanban_view_id, 'kanban')
         return action
 
+    def _get_action_add_from_catalog_extra_context(self):
+        return {
+            **super()._get_action_add_from_catalog_extra_context(),
+            'warehouse_id': self.picking_type_id.warehouse_id.id if self.picking_type_id else False,
+            'vendor_name': self.partner_id.display_name,
+            'vendor_suggest_days': self.partner_id.suggest_days,
+            'vendor_suggest_based_on': self.partner_id.suggest_based_on,
+            'vendo_suggest_percent': self.partner_id.suggest_percent,
+            'po_state': self.state,
+        }
+
     @api.model
     def action_purchase_order_suggest(self, domain, suggest_ctx):
         """ Adds suggested products to PO, removing products with no suggested_qty, and
-        collapsing existing po_lines into at most 1 orderline. """
+        collapsing existing po_lines into at most 1 orderline. Saves suggestion params
+        (eg. number_of_days) to ir_default, as defaults keyed by vendor. """
         po = self.browse(suggest_ctx.get("order_id"))
         po.ensure_one()
         products = self.env['product.product'].with_context(suggest_ctx).search(domain)
+
+        default_vals = {k: suggest_ctx.get(k) for k in ('suggest_days', 'suggest_based_on', 'suggest_percent')}
+        po.partner_id._save_suggest_values(default_vals)
 
         po_lines_commands = []
         for product in products:
@@ -162,13 +177,6 @@ class PurchaseOrder(models.Model):
                 po_lines_commands.append(Command.create(suggest_line))
 
         po.order_line = po_lines_commands
-
-    def _get_action_add_from_catalog_extra_context(self):
-        return {
-            **super()._get_action_add_from_catalog_extra_context(),
-            'warehouse_id': self.picking_type_id.warehouse_id.id if self.picking_type_id else False,
-            'vendor_name': self.partner_id.display_name,
-        }
 
     def button_approve(self, force=False):
         result = super(PurchaseOrder, self).button_approve(force=force)

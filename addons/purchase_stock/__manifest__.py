@@ -42,8 +42,7 @@
             'purchase_stock/static/tests/tours/**/*',
         ],
         'web.assets_unit_tests': [
-            'purchase_stock/static/tests/**/*',
-            ('remove', 'purchase_stock/static/tests/tours/**/*'),
+            'purchase_stock/static/tests/*.test.js',
         ],
     },
     'author': 'Odoo S.A.',
