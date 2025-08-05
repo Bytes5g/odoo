@@ -285,6 +285,16 @@ class AccountTax(models.Model):
             domain &= Domain('fiscal_position_ids', '=', False) | Domain('fiscal_position_ids.is_domestic', '=', True)
         if fp_id := self.env.context.get('dynamic_fiscal_position_id'):
             domain &= Domain('fiscal_position_ids', 'in', [False, int(fp_id)])
+        if self.env.context.get('hide_original_tax_ids'):
+            results = super().name_search(name, domain, operator)
+            original_tax_ids = self.browse([id_name_pair[0] for id_name_pair in results]).original_tax_ids.ids
+            filtered_results = []
+            for id_name_pair in results:
+                if id_name_pair[0] not in original_tax_ids:
+                    filtered_results.append(id_name_pair)
+                    if len(filtered_results) >= limit:
+                        break
+            return filtered_results
         return super().name_search(name, domain, operator, limit)
 
     @api.depends('company_id')
