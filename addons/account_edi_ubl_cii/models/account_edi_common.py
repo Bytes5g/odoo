@@ -264,7 +264,7 @@ class AccountEdiCommon(models.AbstractModel):
                 return 'S'  # standard VAT
 
         if supplier.country_id.code in european_economic_area and supplier.vat:
-            if tax.amount != 0:
+            if tax.amount != 0 and not tax.has_negative_factor:
                 # otherwise, the validator will complain because G and K code should be used with 0% tax
                 return 'S'
             if customer.country_id.code not in european_economic_area:
