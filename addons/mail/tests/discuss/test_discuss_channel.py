@@ -875,6 +875,7 @@ class TestChannelInternals(MailCommon, HttpCase):
             ],
         ):
             test_group.execute_command_help()
+<<<<<<< b2bc2d1072c6d16cc73fa49a96fc96ba72d071c4
 
     @users('employee')
     def test_message_update_content_bus(self):
@@ -908,3 +909,18 @@ class TestChannelInternals(MailCommon, HttpCase):
             ],
         ):
             channel._message_update_content(message, Markup("<p>Test update</p>"), [])
+||||||| 5bddf9bfb634d09d3264e4fe4734d75f1083775a
+=======
+
+    def test_create_channel_with_partners_and_guests(self):
+        channel = self.env['discuss.channel'].create({
+            'name': 'test channel',
+            'channel_member_ids': [
+                (0, 0, {'guest_id': self.guest.id}),
+                (0, 0, {'partner_id': self.partner_employee.id})
+            ]
+        })
+        actual_member_ids = [m.partner_id.id if m.partner_id else m.guest_id.id for m in channel.channel_member_ids]
+        expected_member_ids = [self.partner_employee.id, self.guest.id, self.env.user.partner_id.id]
+        self.assertCountEqual(actual_member_ids, expected_member_ids)
+>>>>>>> c838eb703e921fe8d66cc46d809d2b9953b6be6f
