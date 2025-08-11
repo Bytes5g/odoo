@@ -182,9 +182,6 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
         if (!window.Prism) {
             await this.loadPrism();
         }
-        if (typeof this.getFromHostDataset("value") === "undefined") {
-            console.error("NO VALUE!");
-        }
         // Preserve the selection in the textarea which sometimes gets lost for
         // unclear reasons.
         const languageId = this.getFromHostDataset("languageId");
