@@ -182,12 +182,10 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
         if (!window.Prism) {
             await this.loadPrism();
         }
-        // Preserve the selection in the textarea which sometimes gets lost for
-        // unclear reasons.
         const languageId = this.getFromHostDataset("languageId");
-        // Highlight. We need a temporary element because directly changing the
-        // HTML of the PRE, or using replaceChildren both mess up the history by
-        // not recording the removal of the contents.
+        // We need a temporary element because directly changing the HTML of the
+        // PRE, or using replaceChildren both mess up the history by not
+        // recording the removal of the contents.
         const fakeElement = this.document.createElement("pre");
         fakeElement.innerHTML = Prism.highlight(
             this.getFromHostDataset("value"),

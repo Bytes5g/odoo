@@ -45,7 +45,7 @@ test("starting edition with a code block activates syntax highlighting", async (
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>some code</pre>",
-        contentBeforeEdit: { value: "some code" }, // TODO: should have focused the textarea.
+        contentBeforeEdit: { value: "some code" },
         stepFunction: async () => press(["ctrl", "z"]),
         contentAfterEdit: { value: "some code" }, // Undo did nothing.
         config: configWithEmbeddings,
@@ -820,7 +820,7 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
     // Write in the P again.
     actions.push("type: insert 'o' into the paragraph", "type: insert 'k' into the paragraph");
     editor.shared.selection.setCursorEnd(queryOne("p"));
-    await pointerUp("p"); // todo: needed?
+    await pointerUp("p");
     await insertText(editor, "ok"); // <wrapper><highlight><pre>some codeyes</pre></highlight></wrapper><p>hello!ok[]</p>
     await compareHighlightedContent(
         getContent(editor.editable),
