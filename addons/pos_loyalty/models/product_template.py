@@ -19,8 +19,17 @@ class ProductTemplate(models.Model):
 
         missing_product_templates = self.env['product.template'].browse(missing_product_tmpl_ids).read(fields=fields, load=False)
         product_ids_to_hide = reward_products.product_tmpl_id - self.env['product.template'].browse(already_loaded_product_tmpl_ids)
+<<<<<<< 358cf5cd8b43f1cec103781f39addfdc4bc9e5e3
         config_data = data['pos.config'][0]
         config_data['_pos_special_products_ids'] += product_ids_to_hide.product_variant_id.ids
+||||||| fe252296d1534a01f7fd777275a643af3726f4c9
+        data['pos.session'][0]['_pos_special_products_ids'] += product_ids_to_hide.product_variant_id.ids
+=======
+        if self.env.context.get('pos_limited_loading', True):
+            # Filter out products that can be loaded in the PoS but are not loaded yet
+            product_ids_to_hide = product_ids_to_hide - product_ids_to_hide.filtered_domain(self._load_pos_data_domain(data))
+        data['pos.session'][0]['_pos_special_products_ids'] += product_ids_to_hide.product_variant_id.ids
+>>>>>>> 478437c377e29834e0c69c99ab3dc8a8b7d86e1e
 
         # Identify special loyalty products (e.g., gift cards, e-wallets) to be displayed in the POS
         loyality_products = config.get_record_by_ref([
