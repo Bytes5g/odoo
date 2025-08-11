@@ -828,9 +828,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd</pre>",
-                    contentBeforeEdit: { value: "abcd" },
+                    contentBeforeEdit: { highlightedValue: "abcd" },
                     stepFunction: testDeleteInCodeBlock(2),
-                    contentAfterEdit: { value: "acd", textareaRange: 1 },
+                    contentAfterEdit: { highlightedValue: "acd", textareaRange: 1 },
                     config: configWithEmbeddings,
                 });
             });
@@ -839,10 +839,10 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     abcd</pre>",
-                    contentBeforeEdit: { value: "     abcd" },
+                    contentBeforeEdit: { highlightedValue: "     abcd" },
                     stepFunction: testDeleteInCodeBlock(7), // ab[]cd
                     contentAfterEdit: {
-                        value: "     acd",
+                        highlightedValue: "     acd",
                         textareaRange: 6,
                     },
                     config: configWithEmbeddings,
@@ -853,10 +853,10 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd     </pre>",
-                    contentBeforeEdit: { value: "abcd     " },
+                    contentBeforeEdit: { highlightedValue: "abcd     " },
                     stepFunction: testDeleteInCodeBlock(2),
                     contentAfterEdit: {
-                        value: "acd     ",
+                        highlightedValue: "acd     ",
                         textareaRange: 1,
                     },
                     config: configWithEmbeddings,
@@ -867,10 +867,10 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     abcd     </pre>",
-                    contentBeforeEdit: { value: "     abcd     " },
+                    contentBeforeEdit: { highlightedValue: "     abcd     " },
                     stepFunction: testDeleteInCodeBlock(7), // ab[]cd
                     contentAfterEdit: {
-                        value: "     acd     ",
+                        highlightedValue: "     acd     ",
                         textareaRange: 6,
                     },
                     config: configWithEmbeddings,
@@ -881,10 +881,10 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     ab</pre>",
-                    contentBeforeEdit: { value: "     ab" },
+                    contentBeforeEdit: { highlightedValue: "     ab" },
                     stepFunction: testDeleteInCodeBlock(3), // "   []  ab"
                     contentAfterEdit: {
-                        value: "    ab",
+                        highlightedValue: "    ab",
                         textareaRange: 2,
                     },
                     config: configWithEmbeddings,
@@ -895,9 +895,9 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>ab\ncd</pre>",
-                    contentBeforeEdit: { value: "ab\ncd" },
+                    contentBeforeEdit: { highlightedValue: "ab\ncd" },
                     stepFunction: testDeleteInCodeBlock(3), // ab\n[]cd
-                    contentAfterEdit: { value: "abcd", textareaRange: 2 },
+                    contentAfterEdit: { highlightedValue: "abcd", textareaRange: 2 },
                     config: configWithEmbeddings,
                 });
             });
@@ -906,7 +906,7 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>     ab</pre>",
-                    contentBeforeEdit: { value: "     ab" },
+                    contentBeforeEdit: { highlightedValue: "     ab" },
                     stepFunction: async (editor) => {
                         await testDeleteInCodeBlock(5)(editor); // "     []ab"
                         await testDeleteInCodeBlock(4)(editor); // "    []ab"
@@ -914,7 +914,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(2)(editor); // "  []ab"
                         await testDeleteInCodeBlock(1)(editor); // " []ab"
                     },
-                    contentAfterEdit: { value: "ab", textareaRange: 0 },
+                    contentAfterEdit: { highlightedValue: "ab", textareaRange: 0 },
                     config: configWithEmbeddings,
                 });
             });
@@ -923,7 +923,7 @@ describe("Selection collapsed", () => {
                 await testEditor({
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>ab     </pre>",
-                    contentBeforeEdit: { value: "ab     " },
+                    contentBeforeEdit: { highlightedValue: "ab     " },
                     stepFunction: async (editor) => {
                         await testDeleteInCodeBlock(7)(editor); // "ab     []"
                         await testDeleteInCodeBlock(6)(editor); // "ab    []"
@@ -931,7 +931,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(4)(editor); // "ab  []"
                         await testDeleteInCodeBlock(3)(editor); // "ab []"
                     },
-                    contentAfterEdit: { value: "ab", textareaRange: 2 },
+                    contentAfterEdit: { highlightedValue: "ab", textareaRange: 2 },
                     config: configWithEmbeddings,
                 });
             });

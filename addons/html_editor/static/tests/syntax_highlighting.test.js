@@ -45,9 +45,9 @@ test("starting edition with a code block activates syntax highlighting", async (
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>some code</pre>",
-        contentBeforeEdit: { value: "some code" },
+        contentBeforeEdit: { highlightedValue: "some code" },
         stepFunction: async () => press(["ctrl", "z"]),
-        contentAfterEdit: { value: "some code" }, // Undo did nothing.
+        contentAfterEdit: { highlightedValue: "some code" }, // Undo did nothing.
         config: configWithEmbeddings,
     });
 });
@@ -63,7 +63,7 @@ test("starting edition with a syntax highlighting block with dataset values high
         // The DIV should now be filled with a highlighted pre and a textarea,
         // the respective values of which match the dataset.
         contentBeforeEdit: {
-            value: "Hello world!",
+            highlightedValue: "Hello world!",
             language: "javascript",
         },
         stepFunction: async (editor) => {
@@ -71,7 +71,7 @@ test("starting edition with a syntax highlighting block with dataset values high
             await compareHighlightedContent(
                 getContent(editor.editable),
                 {
-                    value: "Hello world!",
+                    highlightedValue: "Hello world!",
                     language: "javascript",
                 },
                 "Undo should have done nothing.",
@@ -82,7 +82,7 @@ test("starting edition with a syntax highlighting block with dataset values high
             await compareHighlightedContent(
                 getContent(editor.editable),
                 {
-                    value: "Hello world!a",
+                    highlightedValue: "Hello world!a",
                     language: "javascript",
                     textareaRange: 13, // "Hello world!a[]"
                 },
@@ -93,7 +93,7 @@ test("starting edition with a syntax highlighting block with dataset values high
             await press(["ctrl", "z"]);
         },
         contentAfterEdit: {
-            value: "Hello world!",
+            highlightedValue: "Hello world!",
             language: "javascript",
             textareaRange: 12, // "Hello world![]"
         }, // Undo did nothing.
@@ -110,7 +110,7 @@ test("inserting a code block activates syntax highlighting plugin, typing trigge
             await compareHighlightedContent(
                 getContent(editor.editable),
                 {
-                    value: "abc",
+                    highlightedValue: "abc",
                     textareaRange: 3,
                 },
                 "The syntax highlighting wrapper was inserted, the paragraph's content is its value and the selection in at the end of the textarea.",
@@ -119,7 +119,7 @@ test("inserting a code block activates syntax highlighting plugin, typing trigge
             await press("d");
         },
         contentAfterEdit: {
-            value: "abcd",
+            highlightedValue: "abcd",
             textareaRange: 4,
         }, // The change of value in the textarea is reflected in the pre.
         config: configWithEmbeddings,
@@ -132,7 +132,7 @@ test("inserting an empty code block activates syntax highlighting plugin with an
         contentBefore: "<p><br>[]</p>",
         stepFunction: insertPre,
         contentAfterEdit: {
-            value: "",
+            highlightedValue: "",
             textareaRange: 0,
         },
         config: configWithEmbeddings,
@@ -158,12 +158,9 @@ test("inserting a code block in an empty paragraph with a style placeholder acti
             await insertPre(editor);
         },
         contentAfterEdit: [
+            `<p><strong data-oe-zws-empty-inline="">\u200B</strong></p>`,
             {
-                value: `<p><strong data-oe-zws-empty-inline="">\u200B</strong></p>`,
-                wrapped: false,
-            },
-            {
-                value: "", // There should be no content (the zws is stripped)
+                highlightedValue: "", // There should be no content (the zws is stripped)
                 textareaRange: 0,
             },
         ],
@@ -176,12 +173,12 @@ test("changing languages in a code block changes its highlighting", async () => 
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>some code</pre>",
-        contentBeforeEdit: { value: "some code" },
+        contentBeforeEdit: { highlightedValue: "some code" },
         stepFunction: async () => {
             await changeLanguage(queryOne("textarea"), "Plain Text", "Javascript");
         },
         contentAfterEdit: {
-            value: "some code",
+            highlightedValue: "some code",
             language: "javascript",
             textareaRange: 9,
         },
@@ -193,14 +190,14 @@ test("should fill an empty pre", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>abc</pre>",
-        contentBeforeEdit: { value: "abc" },
+        contentBeforeEdit: { highlightedValue: "abc" },
         stepFunction: async () => {
             const textarea = queryOne("textarea");
             await click(textarea);
             textarea.select();
             await press("backspace");
         },
-        contentAfterEdit: { value: "", textareaRange: 0 }, // Note: the BR is outside the highlight.
+        contentAfterEdit: { highlightedValue: "", textareaRange: 0 }, // Note: the BR is outside the highlight.
         config: configWithEmbeddings,
     });
 });
@@ -209,12 +206,12 @@ test("the textarea should never contains zws", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>a\u200bb\ufeffc</pre>",
-        contentBeforeEdit: { value: "abc" },
+        contentBeforeEdit: { highlightedValue: "abc" },
         stepFunction: async () => {
             const textarea = queryOne("textarea");
             await click(textarea);
         },
-        contentAfterEdit: { value: "abc", textareaRange: 3 },
+        contentAfterEdit: { highlightedValue: "abc", textareaRange: 3 },
         config: configWithEmbeddings,
     });
 });
@@ -229,7 +226,7 @@ test("can copy content with the copy button", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>abc</pre>",
-        contentBeforeEdit: { value: "abc" },
+        contentBeforeEdit: { highlightedValue: "abc" },
         stepFunction: async (editor) => {
             const textarea = queryOne("textarea");
             await click(textarea);
@@ -250,7 +247,7 @@ test("can copy content with the copy button", async () => {
             textarea.focus();
         },
         contentAfterEdit: {
-            value: "abcd",
+            highlightedValue: "abcd",
             textareaRange: 4,
         },
         config: configWithEmbeddings,
@@ -261,7 +258,7 @@ test("tab in code block inserts 4 spaces", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>code</pre>",
-        contentBeforeEdit: { value: "code" },
+        contentBeforeEdit: { highlightedValue: "code" },
         stepFunction: async () => {
             await click("textarea");
             const textarea = queryOne("textarea");
@@ -269,7 +266,7 @@ test("tab in code block inserts 4 spaces", async () => {
             await press("tab");
         },
         contentAfterEdit: {
-            value: `co    de`,
+            highlightedValue: `co    de`,
             textareaRange: 6, // "co    []de"
         },
         config: configWithEmbeddings,
@@ -280,7 +277,7 @@ test("tab in selection in code block indents each selected line", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>a<br>b c<br> d</pre>",
-        contentBeforeEdit: { value: "a\nb c\n d" },
+        contentBeforeEdit: { highlightedValue: "a\nb c\n d" },
         stepFunction: async (editor) => {
             await click("textarea");
             const textarea = queryOne("textarea");
@@ -288,7 +285,7 @@ test("tab in selection in code block indents each selected line", async () => {
             await press("tab");
         },
         contentAfterEdit: {
-            value: "    a\n    b c\n     d",
+            highlightedValue: "    a\n    b c\n     d",
             textareaRange: [5, 19], // "    a[\n    b c\n     ]d"
         },
         config: configWithEmbeddings,
@@ -299,7 +296,7 @@ test("shift+tab in code block outdents the current line", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>    some<br>       co    de<br>    for you</pre>",
-        contentBeforeEdit: { value: "    some\n       co    de\n    for you" },
+        contentBeforeEdit: { highlightedValue: "    some\n       co    de\n    for you" },
         stepFunction: async (editor) => {
             await click("textarea");
             const textarea = queryOne("textarea");
@@ -309,7 +306,7 @@ test("shift+tab in code block outdents the current line", async () => {
                 getContent(editor.editable),
                 [
                     {
-                        value: `    some\n   co    de\n    for you`,
+                        highlightedValue: `    some\n   co    de\n    for you`,
                         textareaRange: 18, // "    some\n   co    []de\n    for you"
                     },
                 ],
@@ -319,7 +316,7 @@ test("shift+tab in code block outdents the current line", async () => {
             await press(["shift", "tab"]);
         },
         contentAfterEdit: {
-            value: `    some\nco    de\n    for you`,
+            highlightedValue: `    some\nco    de\n    for you`,
             textareaRange: 15, // "    some\nco    []de\n    for you"
         },
         config: configWithEmbeddings,
@@ -330,7 +327,7 @@ test("shift+tab in selection in code block outdents each selected line", async (
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>    a<br>    b c<br>     d</pre>",
-        contentBeforeEdit: { value: "    a\n    b c\n     d" },
+        contentBeforeEdit: { highlightedValue: "    a\n    b c\n     d" },
         stepFunction: async (editor) => {
             await click("textarea");
             const textarea = queryOne("textarea");
@@ -339,7 +336,7 @@ test("shift+tab in selection in code block outdents each selected line", async (
             await compareHighlightedContent(
                 getContent(editor.editable),
                 {
-                    value: "a\nb c\n d",
+                    highlightedValue: "a\nb c\n d",
                     textareaRange: [1, 7], // "a[\nb c\n ]d"
                 },
                 "The content was outdented a first time.",
@@ -349,7 +346,7 @@ test("shift+tab in selection in code block outdents each selected line", async (
             await press(["shift", "tab"]);
         },
         contentAfterEdit: {
-            value: "a\nb c\nd",
+            highlightedValue: "a\nb c\nd",
             textareaRange: [1, 6], // "a[\nb c\n]d"
         },
         config: configWithEmbeddings,
@@ -364,18 +361,12 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>ab</p>",
             {
-                value: "<p>ab</p>",
-                wrapped: false,
+                highlightedValue: "de",
             },
-            {
-                value: "de",
-            },
-            {
-                value: "<p>gh</p>",
-                wrapped: false,
-            },
-            { value: "jk" },
+            "<p>gh</p>",
+            { highlightedValue: "jk" },
         ],
         "The content was highlighted",
         editor
@@ -390,19 +381,13 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>ab</p>",
             {
-                value: "<p>ab</p>",
-                wrapped: false,
+                highlightedValue: "de",
             },
+            "<p>gh</p>",
             {
-                value: "de",
-            },
-            {
-                value: "<p>gh</p>",
-                wrapped: false,
-            },
-            {
-                value: "jkl",
+                highlightedValue: "jkl",
                 textareaRange: 3,
             },
         ],
@@ -416,16 +401,13 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>ab</p>",
             {
-                value: "<p>ab</p>",
-                wrapped: false,
-            },
-            {
-                value: "def",
+                highlightedValue: "def",
                 textareaRange: 3,
             },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>gh</p>",
+            { highlightedValue: "jkl" },
         ],
         `2. Inserted "f" into the first pre and highlighted it.`,
         editor
@@ -437,15 +419,12 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>abc[]</p>",
             {
-                value: "<p>abc[]</p>",
-                wrapped: false,
+                highlightedValue: "def",
             },
-            {
-                value: "def",
-            },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>gh</p>",
+            { highlightedValue: "jkl" },
         ],
         `3. Inserted "c" into the first paragraph.`,
         editor
@@ -457,18 +436,12 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>abc</p>",
             {
-                value: "<p>abc</p>",
-                wrapped: false,
+                highlightedValue: "def",
             },
-            {
-                value: "def",
-            },
-            {
-                value: "<p>ghi[]</p>",
-                wrapped: false,
-            },
-            { value: "jkl" },
+            "<p>ghi[]</p>",
+            { highlightedValue: "jkl" },
         ],
         `4. Inserted "i" into the second paragraph.`,
         editor
@@ -478,17 +451,14 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>abc</p>",
             {
-                value: "<p>abc</p>",
-                wrapped: false,
-            },
-            {
-                value: "def",
+                highlightedValue: "def",
                 language: "javascript",
                 textareaRange: 3,
             },
-            { value: "<p>ghi</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>ghi</p>",
+            { highlightedValue: "jkl" },
         ],
         `5. Changed the language of the first textarea to "javascript".`,
         editor
@@ -498,20 +468,14 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
+            "<p>abc</p>",
             {
-                value: "<p>abc</p>",
-                wrapped: false,
-            },
-            {
-                value: "def",
+                highlightedValue: "def",
                 language: "javascript",
             },
+            "<p>ghi</p>",
             {
-                value: "<p>ghi</p>",
-                wrapped: false,
-            },
-            {
-                value: "jkl",
+                highlightedValue: "jkl",
                 language: "python",
                 textareaRange: 3,
             },
@@ -528,10 +492,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def", language: "javascript" },
-            { value: "<p>ghi</p>", wrapped: false },
-            { value: "jkl", textareaRange: 3 },
+            "<p>abc</p>",
+            { highlightedValue: "def", language: "javascript" },
+            "<p>ghi</p>",
+            { highlightedValue: "jkl", textareaRange: 3 },
         ],
         // TODO: is it correct to not move the focus?
         `Undo 6 changed back the language of the second textarea to "plaintext" (without losing the current focus, editor).`,
@@ -542,10 +506,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def", textareaRange: 3 },
-            { value: "<p>ghi</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>abc</p>",
+            { highlightedValue: "def", textareaRange: 3 },
+            "<p>ghi</p>",
+            { highlightedValue: "jkl" },
         ],
         // TODO: is it correct to move the focus?
         `Undo 5 changed back the language of the first textarea to "plaintext" (and move the focus to the last focused textarea, editor).`,
@@ -555,12 +519,7 @@ test("can switch between code blocks without issues", async () => {
     await press(["ctrl", "z"]);
     await compareHighlightedContent(
         getContent(editor.editable),
-        [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def" },
-            { value: "<p>gh[]</p>", wrapped: false },
-            { value: "jkl" },
-        ],
+        ["<p>abc</p>", { highlightedValue: "def" }, "<p>gh[]</p>", { highlightedValue: "jkl" }],
         `Undo 4 removed the "i" from the second paragraph.`,
         editor
     );
@@ -568,12 +527,7 @@ test("can switch between code blocks without issues", async () => {
     await press(["ctrl", "z"]);
     await compareHighlightedContent(
         getContent(editor.editable),
-        [
-            { value: "<p>ab[]</p>", wrapped: false },
-            { value: "def" },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
-        ],
+        ["<p>ab[]</p>", { highlightedValue: "def" }, "<p>gh</p>", { highlightedValue: "jkl" }],
         `Undo 3 removed the "c" from the first paragraph.`,
         editor
     );
@@ -582,10 +536,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>ab</p>", wrapped: false },
-            { value: "de", textareaRange: 2 },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>ab</p>",
+            { highlightedValue: "de", textareaRange: 2 },
+            "<p>gh</p>",
+            { highlightedValue: "jkl" },
         ],
         `Undo 2 removed the "f" from the first pre and un-highlighted it.`,
         editor
@@ -595,10 +549,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>ab</p>", wrapped: false },
-            { value: "de" },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jk", textareaRange: 2 },
+            "<p>ab</p>",
+            { highlightedValue: "de" },
+            "<p>gh</p>",
+            { highlightedValue: "jk", textareaRange: 2 },
         ],
         `Undo 1 removed the "l" from the second pre and un-highlighted it.`,
         editor
@@ -608,10 +562,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>ab</p>", wrapped: false },
-            { value: "de" },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jk", textareaRange: 2 },
+            "<p>ab</p>",
+            { highlightedValue: "de" },
+            "<p>gh</p>",
+            { highlightedValue: "jk", textareaRange: 2 },
         ],
         "Undo did nothing.",
         editor
@@ -625,10 +579,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>ab</p>", wrapped: false },
-            { value: "de" },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl", textareaRange: 3 },
+            "<p>ab</p>",
+            { highlightedValue: "de" },
+            "<p>gh</p>",
+            { highlightedValue: "jkl", textareaRange: 3 },
         ],
         `Redo 1 reinserted "l" into the second pre and re-highlighted it.`,
         editor
@@ -638,10 +592,10 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>ab</p>", wrapped: false },
-            { value: "def", textareaRange: 3 },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>ab</p>",
+            { highlightedValue: "def", textareaRange: 3 },
+            "<p>gh</p>",
+            { highlightedValue: "jkl" },
         ],
         `Redo 2 reinserted "f" into the first pre and re-highlighted it.`,
         editor
@@ -650,12 +604,7 @@ test("can switch between code blocks without issues", async () => {
     await press(["ctrl", "y"]);
     await compareHighlightedContent(
         getContent(editor.editable),
-        [
-            { value: "<p>abc[]</p>", wrapped: false },
-            { value: "def" },
-            { value: "<p>gh</p>", wrapped: false },
-            { value: "jkl" },
-        ],
+        ["<p>abc[]</p>", { highlightedValue: "def" }, "<p>gh</p>", { highlightedValue: "jkl" }],
         `Redo 3 reinserted "c" into the first paragraph.`,
         editor
     );
@@ -663,12 +612,7 @@ test("can switch between code blocks without issues", async () => {
     await press(["ctrl", "y"]);
     await compareHighlightedContent(
         getContent(editor.editable),
-        [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def" },
-            { value: "<p>ghi[]</p>", wrapped: false },
-            { value: "jkl" },
-        ],
+        ["<p>abc</p>", { highlightedValue: "def" }, "<p>ghi[]</p>", { highlightedValue: "jkl" }],
         `Redo 4 reinserted "i" into the second paragraph.`,
         editor
     );
@@ -677,14 +621,14 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>abc</p>", wrapped: false },
+            "<p>abc</p>",
             {
-                value: "def",
+                highlightedValue: "def",
                 language: "javascript",
                 textareaRange: 3,
             },
-            { value: "<p>ghi</p>", wrapped: false },
-            { value: "jkl" },
+            "<p>ghi</p>",
+            { highlightedValue: "jkl" },
         ],
         `Redo 5 changed back the language of the first textarea to "javascript".`,
         editor
@@ -694,11 +638,11 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def", language: "javascript" },
-            { value: "<p>ghi</p>", wrapped: false },
+            "<p>abc</p>",
+            { highlightedValue: "def", language: "javascript" },
+            "<p>ghi</p>",
             {
-                value: "jkl",
+                highlightedValue: "jkl",
                 language: "python",
                 textareaRange: 3,
             },
@@ -711,11 +655,11 @@ test("can switch between code blocks without issues", async () => {
     await compareHighlightedContent(
         getContent(editor.editable),
         [
-            { value: "<p>abc</p>", wrapped: false },
-            { value: "def", language: "javascript" },
-            { value: "<p>ghi</p>", wrapped: false },
+            "<p>abc</p>",
+            { highlightedValue: "def", language: "javascript" },
+            "<p>ghi</p>",
             {
-                value: "jkl",
+                highlightedValue: "jkl",
                 language: "python",
                 textareaRange: 3,
             },
@@ -750,9 +694,9 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
             },
-            { value: "<p>hello![]</p>", wrapped: false },
+            "<p>hello![]</p>",
         ],
         listActions(1, 2),
         editor
@@ -765,11 +709,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
                 language: "javascript",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         listActions(3),
         editor
@@ -783,11 +727,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeno",
+                highlightedValue: "some codeno",
                 language: "javascript",
                 textareaRange: 11,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         listActions(4, 5),
         editor
@@ -808,11 +752,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
                 language: "javascript",
                 textareaRange: 12,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         listActions(6, 7, 8, 9, 10),
         editor
@@ -826,10 +770,10 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
                 language: "javascript",
             },
-            { value: "<p>hello!ok[]</p>", wrapped: false },
+            "<p>hello!ok[]</p>",
         ],
         listActions(11, 12),
         editor
@@ -842,11 +786,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyesh",
+                highlightedValue: "some codeyesh",
                 language: "javascript",
                 textareaRange: 13,
             },
-            { value: "<p>hello!ok</p>", wrapped: false },
+            "<p>hello!ok</p>",
         ],
         listActions(13),
         editor
@@ -860,11 +804,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
                 language: "javascript",
                 textareaRange: 12,
             },
-            { value: "<p>hello!ok</p>", wrapped: false },
+            "<p>hello!ok</p>",
         ],
         `undo:\n${listActions(13)}`,
         editor
@@ -875,10 +819,10 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
                 language: "javascript",
             },
-            { value: "<p>hello![]</p>", wrapped: false },
+            "<p>hello![]</p>",
         ],
         `undo:\n${listActions(12, 11)}`,
         editor
@@ -890,11 +834,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
                 language: "javascript",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `undo:\n${listActions(10, 9, 8)}`,
         editor
@@ -905,11 +849,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeno",
+                highlightedValue: "some codeno",
                 language: "javascript",
                 textareaRange: 11,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `undo:\n${listActions(7, 6)}`,
         editor
@@ -920,12 +864,12 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
 
                 language: "javascript",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `undo:\n${listActions(5, 4)}`,
         editor
@@ -935,10 +879,10 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `undo:\n${listActions(3)}`,
         editor
@@ -949,9 +893,9 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
             },
-            { value: "<p>hell[]</p>", wrapped: false },
+            "<p>hell[]</p>",
         ],
         `undo:\n${listActions(2, 1)}`,
         editor
@@ -961,9 +905,9 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
             },
-            { value: "<p>hell[]</p>", wrapped: false },
+            "<p>hell[]</p>",
         ],
         "undo: should have done nothing",
         editor
@@ -976,7 +920,7 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
     await press(["ctrl", "y"]); // <wrapper><pre>some code</pre></wrapper><p>hello!</p>
     await compareHighlightedContent(
         getContent(editor.editable),
-        [{ value: "some code" }, { value: "<p>hello![]</p>", wrapped: false }],
+        [{ highlightedValue: "some code" }, "<p>hello![]</p>"],
         `redo:\n${listActions(1, 2)}`,
         editor
     );
@@ -985,12 +929,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
-
+                highlightedValue: "some code",
                 language: "javascript",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `redo:\n${listActions(3)}`,
         editor
@@ -1001,12 +944,12 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeno",
+                highlightedValue: "some codeno",
 
                 language: "javascript",
                 textareaRange: 11,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `redo:\n${listActions(4, 5)}`,
         editor
@@ -1017,11 +960,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some code",
+                highlightedValue: "some code",
                 language: "javascript",
                 textareaRange: 9,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `redo:\n${listActions(6, 7)}`,
         editor
@@ -1033,12 +976,12 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
 
                 language: "javascript",
                 textareaRange: 12,
             },
-            { value: "<p>hello!</p>", wrapped: false },
+            "<p>hello!</p>",
         ],
         `redo:\n${listActions(8, 9, 10)}`,
         editor
@@ -1049,11 +992,11 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyes",
+                highlightedValue: "some codeyes",
 
                 language: "javascript",
             },
-            { value: "<p>hello!ok[]</p>", wrapped: false },
+            "<p>hello!ok[]</p>",
         ],
         `redo:\n${listActions(11, 12)}`,
         editor
@@ -1063,12 +1006,12 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyesh",
+                highlightedValue: "some codeyesh",
 
                 language: "javascript",
                 textareaRange: 13,
             },
-            { value: "<p>hello!ok</p>", wrapped: false },
+            "<p>hello!ok</p>",
         ],
         `redo:\n${listActions(13)}`,
         editor
@@ -1079,12 +1022,12 @@ test("multiple ctrl+z in a highlighted code block undo changes in the block and 
         getContent(editor.editable),
         [
             {
-                value: "some codeyesh",
+                highlightedValue: "some codeyesh",
 
                 language: "javascript",
                 textareaRange: 13,
             },
-            { value: "<p>hello!ok</p>", wrapped: false },
+            "<p>hello!ok</p>",
         ],
         "redo: should have done nothing",
         editor

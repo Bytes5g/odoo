@@ -140,11 +140,11 @@ describe("Selection collapsed", () => {
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abcd</pre>",
                     contentBeforeEdit: {
-                        value: "abcd",
+                        highlightedValue: "abcd",
                     },
                     stepFunction: testEnterInCodeBlock(2), // "ab[]cd"
                     contentAfterEdit: {
-                        value: "ab\ncd",
+                        highlightedValue: "ab\ncd",
                         textareaRange: 3, // "ab\n[]cd"
                     },
                     config: configWithEmbeddings,
@@ -155,12 +155,12 @@ describe("Selection collapsed", () => {
                     compareFunction: compareHighlightedContent,
                     contentBefore: "<pre>abc</pre>",
                     contentBeforeEdit: {
-                        value: "abc",
+                        highlightedValue: "abc",
                     },
                     stepFunction: testEnterInCodeBlock(3), // "abc[]"
                     contentAfterEdit: {
                         preValue: "abc<br><br>",
-                        value: "abc\n",
+                        highlightedValue: "abc\n",
                         textareaRange: 4, // "abc\n[]"
                     },
                     config: configWithEmbeddings,

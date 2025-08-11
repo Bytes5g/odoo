@@ -59,39 +59,37 @@ const parseHighlightedContent = (content, editor) => {
     let focusedTextarea;
     let wrappedIndex = 0;
     const parsed = content
-        .map(
-            ({
-                value,
+        .map((segment) => {
+            if (typeof segment === "string") {
+                return segment;
+            }
+            const {
+                highlightedValue,
                 language = DEFAULT_LANGUAGE_ID,
                 textareaRange = null,
-                wrapped = true,
-                preValue = value.replaceAll("\n", "<br>"),
-            }) => {
-                if (!wrapped) {
-                    return value;
-                }
-                if (textareaRange) {
-                    focusedTextarea = {
-                        el: editor.editable.querySelectorAll("textarea")[wrappedIndex],
-                        value,
-                        range: textareaRange,
-                    };
-                }
-                wrappedIndex += 1;
-                return (
-                    unformat(`
+                preValue = highlightedValue.replaceAll("\n", "<br>"),
+            } = segment;
+            if (textareaRange) {
+                focusedTextarea = {
+                    el: editor.editable.querySelectorAll("textarea")[wrappedIndex],
+                    value: highlightedValue,
+                    range: textareaRange,
+                };
+            }
+            wrappedIndex += 1;
+            return (
+                unformat(`
                     <div data-embedded="syntaxHighlighting" data-oe-protected="true" contenteditable="false"
                         class="o_syntax_highlighting"
-                        data-syntax-highlighting-value="${value}" data-language-id="${language.toLowerCase()}">
+                        data-syntax-highlighting-value="${highlightedValue}" data-language-id="${language.toLowerCase()}">
                         <pre>`) +
-                    highlight(preValue || "<br>", language, true) + // Do not trim spaces within the PRE.
-                    unformat(`
+                highlight(preValue || "<br>", language, true) + // Do not trim spaces within the PRE.
+                unformat(`
                         </pre>${textareaRange !== null ? "[]" : ""}
                         <textarea class="o_prism_source" contenteditable="true"></textarea>
                     </div>`)
-                );
-            }
-        )
+            );
+        })
         .join("");
     return { parsed, focusedTextarea };
 };
