@@ -69,8 +69,7 @@ export class SyntaxHighlightingPlugin extends Plugin {
             const codeBlock = renderToElement("html_editor.EmbeddedSyntaxHighlightingBlueprint", {
                 embeddedProps: JSON.stringify({
                     initialValue: this.getPreValue(pre),
-                    focusTextarea:
-                        preserveFocus && !targetedNodes.some((node) => !pre.contains(node)),
+                    autofocus: preserveFocus && !targetedNodes.some((node) => !pre.contains(node)),
                 }),
             });
             pre.before(codeBlock);
@@ -105,7 +104,7 @@ export class SyntaxHighlightingPlugin extends Plugin {
             }
             Object.assign(props, {
                 codeToolbar: this.codeToolbar,
-                focusTextarea: props.focusTextarea || false,
+                autofocus: props.autofocus || false,
                 initialValue,
                 onTextareaFocus: () => this.dependencies.history.stageFocus(),
                 getPreValue: (pre) => this.getPreValue(pre),

@@ -34,7 +34,7 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
 
     static props = {
         initialValue: { type: String },
-        focusTextarea: { type: Boolean },
+        autofocus: { type: Boolean },
         codeToolbar: { type: Object },
         onTextareaFocus: { type: Function },
         addHistoryStep: { type: Function },
@@ -58,7 +58,7 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
             this.document = this.textarea.ownerDocument;
 
             // Activate and focus the textarea if required.
-            if (this.props.focusTextarea) {
+            if (this.props.autofocus) {
                 this.state.isActive = true;
                 if (this.textarea !== this.document.activeElement) {
                     this.textarea.focus();
