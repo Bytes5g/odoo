@@ -228,6 +228,7 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
         }
         if (focus) {
             this.textarea.focus({ preventScroll: true });
+            this.props.onTextareaFocus();
         }
         await this.commitToHost({ value: this.textarea.value });
     }
