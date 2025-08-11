@@ -76,8 +76,7 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
                     languageId: this.initialLanguageId,
                 },
                 false
-            );
-            this.highlight();
+            ).then((didHighlight) => !didHighlight && this.highlight());
 
             // Ensure the values of the dataset and the content match.
             this.observer = new MutationObserver((mutations) => {
@@ -141,8 +140,9 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
      *
      * @param {{ value?: string, languageId?: string }} values
      * @param {boolean} [addStep = true]
+     * @returns {Promise<boolean>} true if anything changed.
      */
-    commitToHost(values, addStep = true) {
+    async commitToHost(values, addStep = true) {
         let hasChanged = false;
         if ("value" in values && this.state.host.dataset.syntaxHighlightingValue !== values.value) {
             hasChanged = true;
@@ -153,11 +153,12 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
             this.state.host.dataset.languageId = values.languageId;
         }
         if (hasChanged) {
-            this.highlight();
+            await this.highlight();
             if (addStep) {
                 this.props.addHistoryStep();
             }
         }
+        return hasChanged;
     }
 
     /**
@@ -233,7 +234,7 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
         if (focus) {
             this.textarea.focus({ preventScroll: true });
         }
-        this.commitToHost({ value: this.textarea.value });
+        await this.commitToHost({ value: this.textarea.value });
     }
 
     onInput() {
@@ -342,8 +343,9 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
             this.props.codeToolbar.close();
             this.textarea.focus();
             this.props.onTextareaFocus();
-            this.commitToHost({ languageId });
-            this.openCodeToolbar();
+            this.commitToHost({ languageId }).then(() => {
+                this.openCodeToolbar();
+            });
         }
     }
 }
