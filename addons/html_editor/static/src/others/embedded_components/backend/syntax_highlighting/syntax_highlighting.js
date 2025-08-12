@@ -4,10 +4,9 @@ import {
     getEmbeddedProps,
     StateChangeManager,
 } from "@html_editor/others/embedded_component_utils";
-import { fillEmpty } from "@html_editor/utils/dom";
-import { descendants, lastLeaf } from "@html_editor/utils/dom_traversal";
 import { Component, onMounted, useEffect, useRef, useState, onWillDestroy } from "@odoo/owl";
 import { loadBundle } from "@web/core/assets";
+import { newlinesToLineBreaks } from "../../plugins/syntax_highlighting_plugin/syntax_highlighting_plugin";
 
 const LANGUAGES = {
     plaintext: "Plain Text",
@@ -192,30 +191,9 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
             Prism.languages[languageId],
             languageId
         );
-        // Post-process highlighted HTML:
-        // 1. Replace \n with <br>.
-        for (const node of descendants(fakeElement).filter(
-            (node) => node.nodeType === Node.TEXT_NODE
-        )) {
-            let newline = node.textContent.indexOf("\n");
-            while (newline !== -1) {
-                node.before(this.document.createTextNode(node.textContent.slice(0, newline)));
-                node.before(this.document.createElement("BR"));
-                node.textContent = node.textContent.slice(newline + 1);
-                newline = node.textContent.indexOf("\n");
-            }
-            if (!node.textContent) {
-                node.remove(); // Prevent empty trailing text node that would become the last leaf.
-            }
-        }
-        // 2. Handle trailing BRs. Eg, <span>ab\n</span> -> <span>ab</span><br><br>
-        const trailingBr = lastLeaf(fakeElement);
-        if (trailingBr?.nodeName === "BR") {
-            fakeElement.append(trailingBr); // <span>ab<br></span> -> <span>ab</span><br>
-            trailingBr.after(this.document.createElement("BR")); // <br></pre> -> <br><br></pre>
-        }
-        // 3. Fill empty.
-        fillEmpty(fakeElement);
+
+        // Post-process highlighted HTML.
+        newlinesToLineBreaks(fakeElement, this.document);
 
         // Replace the PRE's contents with the highlighted ones.
         [...this.pre.childNodes].forEach((child) => child.remove());

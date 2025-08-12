@@ -1,9 +1,36 @@
 import { Plugin } from "@html_editor/plugin";
 import { CodeToolbar } from "./code_toolbar";
 import { renderToElement } from "@web/core/utils/render";
+import { withSequence } from "@html_editor/utils/resource";
+import { descendants, lastLeaf } from "@html_editor/utils/dom_traversal";
+import { fillEmpty } from "@html_editor/utils/dom";
 
 const CODE_BLOCK_CLASS = "o_syntax_highlighting";
 const CODE_BLOCK_SELECTOR = `div.${CODE_BLOCK_CLASS}`;
+
+export const newlinesToLineBreaks = (element, doc = element.ownerDocument || document) => {
+    // 1. Replace \n with <br>.
+    for (const node of descendants(element).filter((node) => node.nodeType === Node.TEXT_NODE)) {
+        let newline = node.textContent.indexOf("\n");
+        while (newline !== -1) {
+            node.before(doc.createTextNode(node.textContent.slice(0, newline)));
+            node.before(doc.createElement("BR"));
+            node.textContent = node.textContent.slice(newline + 1);
+            newline = node.textContent.indexOf("\n");
+        }
+        if (!node.textContent) {
+            node.remove(); // Prevent empty trailing text node that would become the last leaf.
+        }
+    }
+    // 2. Handle trailing BRs. Eg, <span>ab\n</span> -> <span>ab</span><br><br>
+    const trailingBr = lastLeaf(element);
+    if (trailingBr?.nodeName === "BR") {
+        element.append(trailingBr); // <span>ab<br></span> -> <span>ab</span><br>
+        trailingBr.after(doc.createElement("BR")); // <br></pre> -> <br><br></pre>
+    }
+    // 3. Fill empty.
+    fillEmpty(element);
+};
 
 export class SyntaxHighlightingPlugin extends Plugin {
     static id = "syntaxHighlighting";
@@ -19,7 +46,7 @@ export class SyntaxHighlightingPlugin extends Plugin {
         normalize_handlers: (root) => this.addCodeBlocks(root, true),
         post_undo_handlers: () => this.addCodeBlocks(this.editable, true),
         post_redo_handlers: () => this.addCodeBlocks(this.editable, true),
-        clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
+        clean_for_save_handlers: withSequence(0, ({ root }) => this.cleanForSave(root)),
         // Ensure focus can be preserved within the textarea:
         is_node_editable_predicates: (node) => node?.classList?.contains("o_prism_source"),
         bypass_fix_selection_on_editable_root_predicates: ({ documentSelection }) =>
@@ -45,9 +72,17 @@ export class SyntaxHighlightingPlugin extends Plugin {
     }
 
     cleanForSave(root) {
-        // Do not save the embedded props, so we can recompute them on load.
         for (const codeBlock of root.querySelectorAll("div.o_syntax_highlighting")) {
-            codeBlock.removeAttribute("data-embedded-props");
+            // Save only the `<pre>` element, with information to rebuild the
+            // embedded component, so the saved DOM is independent of this plugin.
+            const pre = codeBlock.querySelector("pre");
+            pre.dataset.syntaxHighlightingValue = codeBlock.dataset.syntaxHighlightingValue;
+            pre.dataset.languageId = codeBlock.dataset.languageId;
+            codeBlock.before(pre);
+            codeBlock.remove();
+            // Remove highlighting.
+            pre.textContent = pre.dataset.syntaxHighlightingValue;
+            newlinesToLineBreaks(pre);
         }
     }
 
@@ -72,6 +107,14 @@ export class SyntaxHighlightingPlugin extends Plugin {
                     autofocus: preserveFocus && !targetedNodes.some((node) => !pre.contains(node)),
                 }),
             });
+            // Transfer the data from the `<pre>` element back to the embedded
+            // component (see `cleanForSave`).
+            if (pre.hasAttribute("data-syntax-highlighting-value")) {
+                codeBlock.dataset.syntaxHighlightingValue = pre.dataset.syntaxHighlightingValue;
+            }
+            if (pre.hasAttribute("data-language-id")) {
+                codeBlock.dataset.languageId = pre.dataset.languageId;
+            }
             pre.before(codeBlock);
             pre.remove();
         }

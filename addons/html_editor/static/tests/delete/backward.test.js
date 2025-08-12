@@ -8,7 +8,11 @@ import { unformat } from "../_helpers/format";
 import { getContent, setSelection } from "../_helpers/selection";
 import { deleteBackward, insertText, tripleClick, undo } from "../_helpers/user_actions";
 import { EMBEDDED_COMPONENT_PLUGINS, MAIN_PLUGINS } from "@html_editor/plugin_sets";
-import { compareHighlightedContent, patchPrism } from "../_helpers/syntax_highlighting";
+import {
+    compareHighlightedContent,
+    wrapInPreWithData,
+    patchPrism,
+} from "../_helpers/syntax_highlighting";
 import { MAIN_EMBEDDINGS } from "@html_editor/others/embedded_components/embedding_sets";
 
 /**
@@ -831,6 +835,7 @@ describe("Selection collapsed", () => {
                     contentBeforeEdit: { highlightedValue: "abcd" },
                     stepFunction: testDeleteInCodeBlock(2),
                     contentAfterEdit: { highlightedValue: "acd", textareaRange: 1 },
+                    contentAfter: wrapInPreWithData("acd") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -845,6 +850,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "     acd",
                         textareaRange: 6,
                     },
+                    contentAfter: wrapInPreWithData("     acd") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -859,6 +865,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "acd     ",
                         textareaRange: 1,
                     },
+                    contentAfter: wrapInPreWithData("acd     ") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -873,6 +880,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "     acd     ",
                         textareaRange: 6,
                     },
+                    contentAfter: wrapInPreWithData("     acd     ") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -887,6 +895,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "    ab",
                         textareaRange: 2,
                     },
+                    contentAfter: wrapInPreWithData("    ab") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -898,6 +907,7 @@ describe("Selection collapsed", () => {
                     contentBeforeEdit: { highlightedValue: "ab\ncd" },
                     stepFunction: testDeleteInCodeBlock(3), // ab\n[]cd
                     contentAfterEdit: { highlightedValue: "abcd", textareaRange: 2 },
+                    contentAfter: wrapInPreWithData("abcd") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -915,6 +925,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(1)(editor); // " []ab"
                     },
                     contentAfterEdit: { highlightedValue: "ab", textareaRange: 0 },
+                    contentAfter: wrapInPreWithData("ab") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -932,6 +943,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(3)(editor); // "ab []"
                     },
                     contentAfterEdit: { highlightedValue: "ab", textareaRange: 2 },
+                    contentAfter: wrapInPreWithData("ab") + "[]",
                     config: configWithEmbeddings,
                 });
             });

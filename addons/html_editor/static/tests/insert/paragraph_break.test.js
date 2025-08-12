@@ -7,7 +7,11 @@ import { unformat } from "../_helpers/format";
 import { EMBEDDED_COMPONENT_PLUGINS, MAIN_PLUGINS } from "@html_editor/plugin_sets";
 import { QWebPlugin } from "@html_editor/others/qweb_plugin";
 import { findInSelection } from "@html_editor/utils/selection";
-import { compareHighlightedContent, patchPrism } from "../_helpers/syntax_highlighting";
+import {
+    compareHighlightedContent,
+    patchPrism,
+    wrapInPreWithData,
+} from "../_helpers/syntax_highlighting";
 import { MAIN_EMBEDDINGS } from "@html_editor/others/embedded_components/embedding_sets";
 
 describe("Selection collapsed", () => {
@@ -147,6 +151,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "ab\ncd",
                         textareaRange: 3, // "ab\n[]cd"
                     },
+                    contentAfter: wrapInPreWithData("ab\ncd", { html: "ab<br>cd" }) + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -163,6 +168,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "abc\n",
                         textareaRange: 4, // "abc\n[]"
                     },
+                    contentAfter: wrapInPreWithData("abc\n", { html: "abc<br><br>" }) + "[]",
                     config: configWithEmbeddings,
                 });
             });
