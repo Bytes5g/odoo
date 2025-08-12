@@ -178,7 +178,7 @@ test("changing languages in a code block changes its highlighting", async () => 
     await testEditor({
         compareFunction: compareHighlightedContent,
         contentBefore: "<pre>some code</pre>",
-        contentBeforeEdit: { highlightedValue: "some code" },
+        contentBeforeEdit: { highlightedValue: "some code", language: "plaintext" },
         stepFunction: async () => {
             await changeLanguage(queryOne("textarea"), "Plain Text", "Javascript");
         },
