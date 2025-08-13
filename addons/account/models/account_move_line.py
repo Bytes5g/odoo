@@ -339,19 +339,19 @@ class AccountMoveLine(models.Model):
     collapse_composition = fields.Boolean(
         string="Hide Composition",
         help="If checked, the lines below this section will not be displayed in reports and portal.",
-        compute="_compute_section_visibility_fields", store=True, readonly=False,
+        compute="_compute_section_visibility_fields", store=True, readonly=False, precompute=True,
     )
     collapse_prices = fields.Boolean(
         string="Hide Prices",
         help="If checked, the prices of the lines below this section will not be displayed in reports and portal.",
-        compute="_compute_section_visibility_fields", store=True, readonly=False,
+        compute="_compute_section_visibility_fields", store=True, readonly=False, precompute=True,
     )
     parent_id = fields.Many2one(
         'account.move.line',
         string="Parent Section Line",
         compute='_compute_parent_id',
         index='btree_not_null',
-        copy=False, store=True,
+        copy=False, store=True, precompute=True, readonly=False,
     )
     child_ids = fields.One2many(comodel_name='account.move.line', inverse_name='parent_id')
     product_id = fields.Many2one(
@@ -1176,9 +1176,9 @@ class AccountMoveLine(models.Model):
             )
             line.reconciled_lines_excluding_exchange_diff_ids = all_lines - excluded_ids
 
-    @api.depends('sequence', 'move_id')
+    @api.depends('move_id')
     def _compute_parent_id(self):
-        for _move, lines in self.grouped('move_id').items():
+        for lines in self.grouped('move_id').values():
             last_section = False
             last_sub = False
             for line in lines.sorted('sequence'):
@@ -1194,17 +1194,19 @@ class AccountMoveLine(models.Model):
                 else:
                     line.parent_id = False
 
-    @api.depends('parent_id')
+    @api.depends('move_id.invoice_line_ids.parent_id')
     def _compute_section_visibility_fields(self):
-        for line in self:
-            if line.display_type in ('line_section', 'line_subsection'):
-                continue
+        for move in self.filtered(lambda l: l.move_id.move_type != 'entry').grouped('move_id'):
+            for line in move.invoice_line_ids.sorted('sequence'):
+                if line.display_type not in ('line_subsection', 'line_note', 'product'):
+                    continue
 
-            line.collapse_prices = line.parent_id.collapse_prices
-            line.collapse_composition = line.parent_id.collapse_composition
-
-    def _search_parent_id(self, operator, value):
-        return [('id', operator, value)]
+                if line.display_type == 'line_subsection':
+                    line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
+                    line.collapse_composition = line.collapse_composition or line.parent_id.collapse_composition
+                else:
+                    line.collapse_prices = line.parent_id.collapse_prices
+                    line.collapse_composition = line.parent_id.collapse_composition
 
     def _search_payment_date(self, operator, value):
         if operator == 'in':
