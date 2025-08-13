@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_attendance_overtime_tree" model="ir.ui.view">
+    <record id="view_attendance_overtime_list" model="ir.ui.view">
         <field name="name">hr.attendance.overtime.list</field>
         <field name="model">hr.attendance.overtime</field>
         <field name="arch" type="xml">
@@ -13,7 +13,7 @@
     </record>
 
     <!-- TODO probably remove -->
-    <record id="view_attendance_overtime_line_tree" model="ir.ui.view">
+    <record id="view_attendance_overtime_line_list" model="ir.ui.view">
         <field name="name">hr.attendance.overtime.line.list</field>
         <field name="model">hr.attendance.overtime.line</field>
         <field name="arch" type="xml">
@@ -23,6 +23,7 @@
                 <field name="time_stop"/>
                 <field name="employee_id"/>
                 <field name="duration" widget="float_time"/>
+                <field name="rules_display"/>
             </list>
         </field>
     </record>
