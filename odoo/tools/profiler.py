@@ -196,16 +196,19 @@ class PeriodicCollector(Collector):
 
     def __init__(self, interval=0.01):  # check duration. dynamic?
         super().__init__()
-        self.active = False
+        self._end_time = real_time()
         self.frame_interval = interval
         self.__thread = threading.Thread(target=self.run)
         self.last_frame = None
 
     def run(self):
-        self.active = True
-        last_time = real_time()
-        while self.active:  # maybe add a check on parent_thread state?
-            duration = real_time() - last_time
+        start_time = last_time = real_time()
+        profiling_duration = 0.0
+        counter = 0
+        while self._end_time is None:
+            counter += 1
+            loop_time = real_time()
+            duration = loop_time - last_time
             if duration > self.frame_interval * 10 and self.last_frame:
                 # The profiler has unexpectedly slept for more than 10 frame intervals. This may
                 # happen when calling a C library without releasing the GIL. In that case, the
@@ -216,9 +219,19 @@ class PeriodicCollector(Collector):
                 self.last_frame = None  # skip duplicate detection for the next frame.
             self.progress()
             last_time = real_time()
+            profiling_duration += last_time - loop_time
+            # Note: This may not be very precise. Most systems will sleep at
+            # minimum between 1 and 5 ms. "The suspension time may be longer
+            # than requested by an arbitrary amount, because of the scheduling
+            # of other activity in the system."
             time.sleep(self.frame_interval)
 
         self._entries.append({'stack': [], 'start': real_time()})  # add final end frame
+        total_duration = (self._end_time - start_time) or 0.000001
+        overhead = profiling_duration / total_duration
+        profiler_speed = profiling_duration / counter if counter else 0
+        _logger.debug("%s collector: #%d loops with overhead %.2f%% (profiler avg time %dus)",
+            self.name, counter, overhead * 100, int(profiler_speed * 1000000))
 
     def start(self):
         interval = self.profiler.params.get('traces_async_interval')
@@ -230,10 +243,11 @@ class PeriodicCollector(Collector):
             init_thread.profile_hooks = []
         init_thread.profile_hooks.append(self.progress)
 
+        self._end_time = None
         self.__thread.start()
 
     def stop(self):
-        self.active = False
+        self._end_time = real_time()
         self.__thread.join()
         self.profiler.init_thread.profile_hooks.remove(self.progress)
 
