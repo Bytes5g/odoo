@@ -195,25 +195,32 @@ class PeriodicCollector(Collector):
         self._end_time = real_time()
         self.frame_interval = interval
         self.__thread = threading.Thread(target=self.run)
-        self.last_frame = None
 
     def run(self):
+        last_frame = 0  # keep the id of the object to avoid keeping references
         start_time = last_time = real_time()
+        empty_dict = {}
+        init_thread = self.profiler.init_thread
         profiling_duration = 0.0
         counter = 0
         while self._end_time is None:
             counter += 1
             loop_time = real_time()
             duration = loop_time - last_time
-            if duration > self.frame_interval * 10 and self.last_frame:
+            if duration > self.frame_interval * 10 and last_frame:
                 # The profiler has unexpectedly slept for more than 10 frame intervals. This may
                 # happen when calling a C library without releasing the GIL. In that case, the
                 # last frame was taken before the call, and the next frame is after the call, and
                 # the call itself does not appear in any of those frames: the duration of the call
                 # is incorrectly attributed to the last frame.
                 self._entries[-1]['stack'].append(('profiling', 0, '⚠ Profiler freezed for %s s' % duration, ''))
-                self.last_frame = None  # skip duplicate detection for the next frame.
-            self.add()
+                last_frame = 0  # skip duplicate detection for the next frame.
+            frame = get_current_frame(init_thread)
+            if id(frame) != last_frame:
+                # only save if the frame has changed
+                self.add(empty_dict, frame)
+            last_frame = id(frame)
+            del frame
             last_time = real_time()
             profiling_duration += last_time - loop_time
             # Note: This may not be very precise. Most systems will sleep at
@@ -232,7 +239,7 @@ class PeriodicCollector(Collector):
     def start(self):
         interval = self.profiler.params.get('traces_async_interval')
         if interval:
-            self.frame_interval = min(max(float(interval), 0.001), 1)
+            self.frame_interval = min(max(float(interval), 0.0001), 1)
 
         init_thread = self.profiler.init_thread
         if not hasattr(init_thread, 'profile_hooks'):
@@ -246,16 +253,6 @@ class PeriodicCollector(Collector):
         self._end_time = real_time()
         self.__thread.join()
         self.profiler.init_thread.profile_hooks.remove(self.add)
-
-    def add(self, entry=None, frame=None, check_limit=True):
-        """ Add an entry (dict) to this collector. """
-        frame = frame or get_current_frame(self.profiler.init_thread)
-        if frame == self.last_frame:
-            # don't save if the frame is exactly the same as the previous one.
-            # maybe modify the last entry to add a last seen?
-            return
-        self.last_frame = frame
-        super().add(entry=entry, frame=frame, check_limit=check_limit)
 
 
 class SyncCollector(Collector):
