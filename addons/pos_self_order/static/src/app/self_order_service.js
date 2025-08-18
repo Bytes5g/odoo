@@ -319,7 +319,11 @@ export class SelfOrder extends Reactive {
     filterPaymentMethods(pms) {
         //based on _load_pos_self_data_domain from pos_payment_method.py
         return this.config.self_ordering_mode === "kiosk"
-            ? pms.filter((rec) => ["adyen", "stripe"].includes(rec.use_payment_terminal))
+            ? pms.filter(
+                  (rec) =>
+                      ["adyen", "stripe"].includes(rec.use_payment_terminal) ||
+                      rec.type === "online"
+              )
             : [];
     }
 
