@@ -8,6 +8,7 @@ import {
     queryAllAttributes,
     queryAllTexts,
     queryFirst,
+    waitFor,
 } from "@odoo/hoot-dom";
 import {
     animationFrame,
@@ -9203,8 +9204,6 @@ test(`multiple clicks on save should reload only once`, async () => {
 });
 
 test(`form view is not broken if save operation fails`, async () => {
-    expect.errors(1);
-
     onRpc("web_save", ({ args }) => {
         if (args[1].foo === "incorrect value") {
             throw makeServerError();
@@ -9223,7 +9222,6 @@ test(`form view is not broken if save operation fails`, async () => {
     await contains(`.o_form_button_save`).click();
     await animationFrame();
     expect(`.o_dialog`).toHaveCount(1);
-    expect.verifyErrors(["RPC_ERROR: Odoo Server Error"]);
     expect.verifySteps(["web_save"]); // write on save (it fails, does not trigger a read)
 
     await contains(`.o_dialog .modal-footer .btn-primary`).click();
@@ -9280,6 +9278,162 @@ test(`form view is not broken if save operation fails with redirect warning`, as
     expect(`.modal-title`).toHaveText("Sub view");
 });
 
+<<<<<<< ac2ffc6bec065449f646a2be3f7f948910e196ab
+||||||| 08b2573f2ac2b812a0e7f8ebaf90db431124ac69
+test(`form view is not broken if save failed in readonly mode on field changed`, async () => {
+    expect.errors(1);
+
+    let failFlag = false;
+    onRpc("web_save", () => {
+        expect.step("web_save");
+        if (failFlag) {
+            throw makeServerError();
+        }
+    });
+    onRpc("web_read", () => expect.step("web_read"));
+
+    await mountView({
+        resModel: "partner",
+        type: "form",
+        arch: `
+            <form>
+                <header>
+                    <field name="parent_id" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+            </form>
+        `,
+        mode: "readonly",
+        resId: 1,
+    });
+    expect.verifySteps(["web_read"]);
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect(`button[data-value="4"]`).not.toBeEnabled();
+
+    failFlag = true;
+    await contains(`button[data-value="1"]`).click();
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect.verifyErrors(["RPC_ERROR: Odoo Server Error"]);
+    expect.verifySteps(["web_save", "web_read"]); // must reload when saving fails
+
+    failFlag = false;
+    await contains(`button[data-value="1"]`).click();
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect.verifySteps(["web_save"]);
+});
+
+=======
+test.tags("desktop");
+test("Redirect Warning full feature: additional context, action_id, leaving while dirty", async function () {
+    defineActions([
+        {
+            id: 1,
+            name: "Partner",
+            res_model: "partner",
+            type: "ir.actions.act_window",
+            views: [[false, "form"]],
+            res_id: 1,
+        },
+        {
+            id: 2,
+            name: "Partner List",
+            res_model: "partner",
+            type: "ir.actions.act_window",
+            domain: "[['id', 'in', [active_id]]]",
+            views: [[false, "list"]],
+        },
+    ]);
+    Partner._views = {
+        list: `
+                <list>
+                    <field name="name"/>
+                </list>`,
+        form: `
+                <form>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                </form>`,
+        "partner,false,search": "<search></search>",
+    };
+    onRpc("partner", "web_save", () => {
+        expect.step("web_save");
+        throw makeServerError({
+            type: `RedirectWarning`,
+            args: [
+                "The message",
+                2,
+                "Button Label",
+                {
+                    active_id: 4,
+                },
+            ],
+            description: "Beep boop server stuff and technical string",
+        });
+    });
+    onRpc("partner", "web_search_read", (args) => {
+        expect.step("web_search_read");
+        expect(args.kwargs.domain).toEqual([["id", "in", [4]]]);
+    });
+
+    await mountWithCleanup(WebClient);
+    await getService("action").doAction(1);
+
+    await contains(".o_field_widget[name='name'] input").edit("some invalid input");
+    await contains(".o_form_button_save").click();
+    expect.verifySteps(["web_save"]);
+
+    await waitFor(".o_error_dialog");
+    expect(".o_error_dialog .btn-primary").toHaveCount(1);
+    expect(".o_error_dialog .btn-secondary").toHaveCount(2);
+
+    await contains(".o_error_dialog .btn-secondary").click();
+    await waitFor(".o_list_view");
+    expect.verifySteps(["web_search_read"]);
+    expect(".o_breadcrumb").toHaveText("first record\nPartner List");
+});
+
+test(`form view is not broken if save failed in readonly mode on field changed`, async () => {
+    expect.errors(1);
+
+    let failFlag = false;
+    onRpc("web_save", () => {
+        expect.step("web_save");
+        if (failFlag) {
+            throw makeServerError();
+        }
+    });
+    onRpc("web_read", () => expect.step("web_read"));
+
+    await mountView({
+        resModel: "partner",
+        type: "form",
+        arch: `
+            <form>
+                <header>
+                    <field name="parent_id" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+            </form>
+        `,
+        mode: "readonly",
+        resId: 1,
+    });
+    expect.verifySteps(["web_read"]);
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect(`button[data-value="4"]`).not.toBeEnabled();
+
+    failFlag = true;
+    await contains(`button[data-value="1"]`).click();
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect.verifyErrors(["RPC_ERROR: Odoo Server Error"]);
+    expect.verifySteps(["web_save", "web_read"]); // must reload when saving fails
+
+    failFlag = false;
+    await contains(`button[data-value="1"]`).click();
+    expect(`button[data-value="4"]`).toHaveClass("o_arrow_button_current");
+    expect.verifySteps(["web_save"]);
+});
+
+>>>>>>> fb928242c7d191b80bd6e2d590b2466c90adfd4b
 test.tags("desktop");
 test(`context is correctly passed after save & new in FormViewDialog`, async () => {
     Product._views = {
