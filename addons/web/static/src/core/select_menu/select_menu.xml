@@ -53,11 +53,18 @@
                     <t t-if="state.choices.length === 0">
                         <span class="text-muted fst-italic mx-3">No result found</span>
                     </t>
-                    <t t-foreach="state.displayedOptions" t-as="choice" t-key="choice_index">
-                        <t t-call="{{ this.constructor.choiceItemTemplate }}">
-                            <t t-set="choice" t-value="choice" />
+                    <div t-on-pointerleave="() => this.onActivate()">
+                        <t t-foreach="state.displayedOptions" t-as="choice" t-key="choice_index">
+                            <div 
+                                t-on-query_active_value="(ev) => ev.detail.value = choice.value"
+                                t-on-pointerenter="() => this.onActivate(choice.value)"
+                            >
+                                <t t-call="{{ this.constructor.choiceItemTemplate }}">
+                                    <t t-set="choice" t-value="choice" />
+                                </t>
+                            </div>
                         </t>
-                    </t>
+                    </div>
                     <t t-if="props.slots and props.slots.bottomArea" t-slot="bottomArea" data="state"/>
                 </t>
             </Dropdown>

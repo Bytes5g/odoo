@@ -78,6 +78,7 @@ export class SelectMenu extends Component {
         multiSelect: { type: Boolean, optional: true },
         onInput: { type: Function, optional: true },
         onSelect: { type: Function, optional: true },
+        onActivate: { type: Function, optional: true },
         slots: { type: Object, optional: true },
         disabled: { type: Boolean, optional: true },
         fuzzyLookupFn: { type: Function, optional: true },
@@ -136,7 +137,21 @@ export class SelectMenu extends Component {
                     },
                 },
             },
+            onItemActivated: (navigator) => {
+                const query = {};
+                navigator.activeItem?.target.dispatchEvent(
+                    new CustomEvent("query_active_value", { bubbles: true, detail: query })
+                );
+                this.onActivate(query.value);
+            },
         };
+    }
+
+    onActivate(value) {
+        if (value !== this.currentActiveValue) {
+            this.currentActiveValue = value;
+            this.props.onActivate?.(value);
+        }
     }
 
     get displayValue() {
@@ -182,6 +197,8 @@ export class SelectMenu extends Component {
             if (selectedElement) {
                 scrollTo(selectedElement);
             }
+        } else {
+            this.onActivate();
         }
     }
 
