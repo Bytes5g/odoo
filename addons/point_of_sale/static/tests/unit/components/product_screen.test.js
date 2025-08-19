@@ -6,12 +6,27 @@ import { definePosModels } from "../data/generate_model_definitions";
 
 definePosModels();
 
+<<<<<<< 3a95e987f94e62654da005b1bfa9f87965628651
 describe("product_screen.js", () => {
     test("_getProductByBarcode", async () => {
         const store = await setupPosEnv();
         const order = store.getOrder();
         const comp = await mountWithCleanup(ProductScreen, { props: { orderUuid: order.uuid } });
         await comp.addProductToOrder(store.models["product.template"].get(5));
+||||||| fe252296d1534a01f7fd777275a643af3726f4c9
+test("product_screen.js", async () => {
+    const store = await setupPosEnv();
+    const order = store.getOrder();
+    const comp = await mountWithCleanup(ProductScreen, { props: { orderUuid: order.uuid } });
+    await comp.addProductToOrder(store.models["product.template"].get(5));
+=======
+test("product_screen.js", async () => {
+    const store = await setupPosEnv();
+    store.addNewOrder();
+    const order = store.getOrder();
+    const comp = await mountWithCleanup(ProductScreen, { props: { orderUuid: order.uuid } });
+    await comp.addProductToOrder(store.models["product.template"].get(5));
+>>>>>>> eddf15b097fdae40a2463fc95775802dc593fbde
 
         expect(order.amount_total).toBe(3.45);
         expect(comp.total).toBe("$\u00a03.45");
