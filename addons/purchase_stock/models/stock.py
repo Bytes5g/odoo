@@ -117,7 +117,6 @@ class StockWarehouseOrderpoint(models.Model):
         'product.supplierinfo', string='Vendor Pricelist', check_company=True,
         domain="['|', ('product_id', '=', product_id), '&', ('product_id', '=', False), ('product_tmpl_id', '=', product_tmpl_id)]")
     supplier_id_placeholder = fields.Char(compute='_compute_supplier_id_placeholder')
-    vendor_id = fields.Many2one(related='supplier_id.partner_id', string="Vendor")
     purchase_visibility_days = fields.Float(default=0.0, help="Visibility Days applied on the purchase routes.")
     effective_vendor_id = fields.Many2one('res.partner', search='_search_effective_vendor_id', store=False, help="Either the vendor set directly or the one computed to be used for replenishment")
     available_vendor = fields.Many2one('res.partner', string='Available Vendor', search='_search_available_vendor', store=False, help="Any vendor on the product's pricelist")
@@ -195,8 +194,8 @@ class StockWarehouseOrderpoint(models.Model):
         vendors = self.env['res.partner'].search([('id', operator, value)])
 
         def _effective_vendor_in_vendors(orderpoint, vendors):
-            if orderpoint.vendor_id:
-                return orderpoint.vendor_id in vendors
+            if orderpoint.supplier_id.vendor_id:
+                return orderpoint.supplier_id.vendor_id in vendors
             else:
                 default_rule = orderpoint._get_default_rule()
                 if orderpoint.show_supplier and default_rule:
