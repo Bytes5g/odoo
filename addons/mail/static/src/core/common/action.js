@@ -24,6 +24,8 @@ import { Reactive } from "@web/core/utils/reactive";
  * @property {string|(comp: Component) => string} [name]
  * @property {(component: Component, ev: Event) => void} [onSelected]
  * @property {number|(comp: Component) => number} [sequence]
+ * @property {boolean|(comp: Component) => boolean} [sequenceGroup]
+ * @property {boolean|(comp: Component) => boolean} [sequenceQuick]
  * @property {() => void} [setup]
  * @property {boolean|(comp: Component) => boolean} [success]
  */
@@ -203,6 +205,17 @@ export class UseActions extends Reactive {
         this.transformedActions = transformedActions;
     }
 
+    get actions() {
+        const actions = this.transformedActions
+            .filter((action) => action.condition)
+            .sort((a1, a2) => a1.sequence - a2.sequence);
+        if (actions.length > 0) {
+            actions.at(0).isFirst = true;
+            actions.at(-1).isLast = true;
+        }
+        return actions;
+    }
+
     /**
      * @typedef {Object} MoreActionSpecificDefinition
      * @property {Action[]|Array<Action[]>} actions
@@ -224,5 +237,31 @@ export class UseActions extends Reactive {
             toRaw(this.moreActions).set(data.id, moreAction);
         }
         return moreAction;
+    }
+
+    get partition() {
+        const actions = this.transformedActions.filter((action) => action.condition);
+        const quick = actions
+            .filter((a) => a.sequenceQuick)
+            .sort((a1, a2) => a1.sequenceQuick - a2.sequenceQuick);
+        const grouped = actions.filter((a) => a.sequenceGroup);
+        const groups = {};
+        for (const a of grouped) {
+            if (!(a.sequenceGroup in groups)) {
+                groups[a.sequenceGroup] = [];
+            }
+            groups[a.sequenceGroup].push(a);
+        }
+        const sortedGroups = Object.entries(groups).sort(
+            ([groupId1], [groupId2]) => groupId1 - groupId2
+        );
+        for (const [, actions] of sortedGroups) {
+            actions.sort((a1, a2) => a1.sequence - a2.sequence);
+        }
+        const group = sortedGroups.map(([groupId, actions]) => actions);
+        const other = actions
+            .filter((a) => !a.sequenceQuick && !a.sequenceGroup)
+            .sort((a1, a2) => a1.sequence - a2.sequence);
+        return { quick, group, other };
     }
 }

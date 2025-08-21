@@ -236,17 +236,6 @@ export const messageActionsInternal = {
 
 class UseMessageActions extends UseActions {
     ActionClass = MessageAction;
-
-    get actions() {
-        const actions = this.transformedActions
-            .filter((action) => action.condition)
-            .sort((a1, a2) => a1.sequence - a2.sequence);
-        if (actions.length > 0) {
-            actions.at(0).isFirst = true;
-            actions.at(-1).isLast = true;
-        }
-        return actions;
-    }
 }
 
 export function useMessageActions() {

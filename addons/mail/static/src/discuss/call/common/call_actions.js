@@ -214,13 +214,7 @@ export class CallAction extends Action {
     }
 }
 
-class UseCallActions extends UseActions {
-    get actions() {
-        return this.transformedActions
-            .filter((action) => action.condition)
-            .sort((a1, a2) => a1.sequence - a2.sequence);
-    }
-}
+class UseCallActions extends UseActions {}
 
 export function useCallActions() {
     const component = useComponent();
