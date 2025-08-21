@@ -7,6 +7,8 @@ import itertools
 
 import random
 
+from pytz import timezone
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
@@ -21,6 +23,11 @@ def _generate_random_reward_code():
 def _get_today_from_order(order):
     # Use salesperson time zone to check program expiration
     order_tz = order.user_id.tz or 'UTC'
+    confirmed_txs = order.transaction_ids.filtered(lambda tx: tx.state in ('done', 'authorized'))
+    if confirmed_txs:
+        # If order is getting confirmed, use the create date of the confirming transaction
+        confirming_tx = max(confirmed_txs, key=lambda tx: tx.last_state_change)
+        return confirming_tx.create_date.astimezone(timezone(order_tz)).date()
     return fields.Date.context_today(order.with_context(tz=order_tz))
 
 
