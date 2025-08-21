@@ -6,8 +6,16 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.4a1+e\n"
 "Report-Msgid-Bugs-To: \n"
+<<<<<<< 2040d7723a24ad8793113214e319b8a1b0f371dd
 "POT-Creation-Date: 2025-08-22 06:21+0000\n"
 "PO-Revision-Date: 2025-08-22 10:31+0400\n"
+||||||| dc5e6454b393f7cd65289d1f686396987ebace8f
+"POT-Creation-Date: 2025-06-03 10:08+0000\n"
+"PO-Revision-Date: 2025-06-03 10:08+0000\n"
+=======
+"POT-Creation-Date: 2025-08-22 11:34+0000\n"
+"PO-Revision-Date: 2025-08-22 11:34+0000\n"
+>>>>>>> 93a8084dae981b426cb1b3f5e37f64d5cb443437
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: tr\n"
@@ -447,6 +455,20 @@ msgid "Türkiye Electronic Integrations"
 msgstr "Türkiye Elektronik Entegrasyonları"
 
 #. module: l10n_tr_nilvera
+<<<<<<< 2040d7723a24ad8793113214e319b8a1b0f371dd
+||||||| dc5e6454b393f7cd65289d1f686396987ebace8f
+#: model:ir.model.fields.selection,name:l10n_tr_nilvera.selection__res_partner__invoice_edi_format__ubl_tr
+msgid "UBL TR 1.2"
+msgstr ""
+
+#. module: l10n_tr_nilvera
+=======
+#: model:ir.model.fields.selection,name:l10n_tr_nilvera.selection__res_partner__invoice_edi_format__ubl_tr
+msgid "Türkiye (UBL TR 1.2)"
+msgstr ""
+
+#. module: l10n_tr_nilvera
+>>>>>>> 93a8084dae981b426cb1b3f5e37f64d5cb443437
 #: model:ir.model.fields,field_description:l10n_tr_nilvera.field_res_company__l10n_tr_nilvera_use_test_env
 #: model:ir.model.fields,field_description:l10n_tr_nilvera.field_res_config_settings__l10n_tr_nilvera_use_test_env
 msgid "Use testing environment"
