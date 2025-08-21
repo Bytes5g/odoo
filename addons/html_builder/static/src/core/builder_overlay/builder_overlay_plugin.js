@@ -14,7 +14,7 @@ function isResizable(el) {
 
 export class BuilderOverlayPlugin extends Plugin {
     static id = "builderOverlay";
-    static dependencies = ["localOverlay", "history", "operation"];
+    static dependencies = ["localOverlay", "history", "operation", "responsiveLayout"];
     static shared = ["showOverlayPreview", "hideOverlayPreview", "refreshOverlays"];
     resources = {
         step_added_handlers: this.refreshOverlays.bind(this),
@@ -98,6 +98,8 @@ export class BuilderOverlayPlugin extends Plugin {
                 history: this.dependencies.history,
                 hasOverlayOptions: checkElement(option.element, {}) && option.hasOverlayOptions,
                 next: this.dependencies.operation.next,
+                responsiveLayout: this.dependencies.responsiveLayout,
+                mobileBreakpoint: this.config.mobileBreakpoint,
             });
             this.overlays.push(overlay);
             this.overlayContainer.append(overlay.overlayElement);

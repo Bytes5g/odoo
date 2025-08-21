@@ -195,6 +195,7 @@ export class MassMailingHtmlField extends HtmlField {
             // Applying a new Theme from the builder should CREATE AN EDITOR STEP
             // that can be UNDONE.
             toggleThemeSelector: (show) => this.toggleThemeSelector(show),
+            mobileBreakpoint: "md",
         };
     }
 

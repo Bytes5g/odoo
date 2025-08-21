@@ -1,10 +1,5 @@
 import { getRow } from "@html_builder/utils/column_layout_utils";
-import {
-    convertToNormalColumn,
-    reloadLazyImages,
-    toggleGridMode,
-    layoutOptionSelector,
-} from "@html_builder/utils/grid_layout_utils";
+import { reloadLazyImages, layoutOptionSelector } from "@html_builder/utils/grid_layout_utils";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { LayoutGridOption, LayoutOption } from "./layout_option";
@@ -49,13 +44,16 @@ const isGrid = (el) => {
 };
 export class SetGridLayoutAction extends BuilderAction {
     static id = "setGridLayout";
-    static dependencies = ["selection"];
+    static dependencies = ["selection", "gridLayout"];
     apply({ editingElement }) {
         // TODO no preview/apply if it s isApplied
         if (isGrid(editingElement)) {
             return;
         }
-        toggleGridMode(editingElement, this.dependencies.selection.preserveSelection);
+        this.dependencies.gridLayout.toggleGridMode(
+            editingElement,
+            this.dependencies.selection.preserveSelection
+        );
     }
     isApplied({ editingElement }) {
         return isGrid(editingElement);
@@ -63,6 +61,7 @@ export class SetGridLayoutAction extends BuilderAction {
 }
 export class SetColumnLayoutAction extends BuilderAction {
     static id = "setColumnLayout";
+    static dependencies = ["gridLayout"];
     apply({ editingElement }) {
         const rowEl = getRow(editingElement);
         // TODO no preview/apply if it s isApplied
@@ -78,7 +77,7 @@ export class SetColumnLayoutAction extends BuilderAction {
             // Reloading the images.
             reloadLazyImages(columnEl);
             // Removing the grid properties.
-            convertToNormalColumn(columnEl);
+            this.dependencies.gridLayout.convertToNormalColumn(columnEl);
         }
         // Removing the grid properties.
         delete rowEl.dataset.rowCount;

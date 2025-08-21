@@ -7,7 +7,7 @@ import { LAYOUT_COLUMN } from "@html_builder/utils/option_sequence";
 
 class ColumnOptionPlugin extends Plugin {
     static id = "columnPlugin";
-    selector = ".col-lg";
+    selector = ".col-md";
     resources = {
         mark_color_level_selector_params: [{ selector: this.selector }],
         builder_options: [

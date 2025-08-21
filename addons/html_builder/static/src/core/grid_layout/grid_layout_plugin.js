@@ -7,16 +7,16 @@ import {
     additionalRowLimit,
     checkIfImageColumn,
     cleanUpGrid,
-    convertColumnToGrid,
-    convertToNormalColumn,
     getGridItemProperties,
     getGridProperties,
     resizeGrid,
     setElementToMaxZindex,
-    toggleGridMode,
     hasGridLayoutOption,
+    defaultGridPadding,
+    reloadLazyImages,
+    convertImageColumn,
+    rowSize,
 } from "@html_builder/utils/grid_layout_utils";
-import { isMobileView } from "@html_builder/utils/utils";
 
 const gridItemSelector = ".row.o_grid_mode > div.o_grid_item";
 
@@ -26,7 +26,8 @@ function isGridItem(el) {
 
 export class GridLayoutPlugin extends Plugin {
     static id = "gridLayout";
-    static dependencies = ["history", "selection"];
+    static dependencies = ["history", "selection", "responsiveLayout"];
+    static shared = ["convertToNormalColumn", "toggleGridMode"];
     resources = {
         get_overlay_buttons: withSequence(0, {
             getButtons: this.getActiveOverlayButtons.bind(this),
@@ -59,7 +60,7 @@ export class GridLayoutPlugin extends Plugin {
 
         const buttons = [];
         this.overlayTarget = target;
-        if (!isMobileView(this.overlayTarget)) {
+        if (!this.dependencies.responsiveLayout.isMobileView(this.overlayTarget)) {
             buttons.push(
                 {
                     class: "o_send_back oi",
@@ -123,7 +124,11 @@ export class GridLayoutPlugin extends Plugin {
      */
     adjustGridItem(el) {
         const gridItemEl = el.closest(".o_grid_item");
-        if (gridItemEl && gridItemEl !== el && !isMobileView(gridItemEl)) {
+        if (
+            gridItemEl &&
+            gridItemEl !== el &&
+            !this.dependencies.responsiveLayout.isMobileView(gridItemEl)
+        ) {
             const rowEl = gridItemEl.parentElement;
             const { rowGap, rowSize } = getGridProperties(rowEl);
             const { rowStart, rowEnd } = getGridItemProperties(gridItemEl);
@@ -155,6 +160,184 @@ export class GridLayoutPlugin extends Plugin {
     }
 
     /**
+     * Computes the column and row spans of the column thanks to its width and
+     * height and returns them. Also adds the grid classes to the column.
+     *
+     * @private
+     * @param {HTMLElement} rowEl
+     * @param {HTMLElement} columnEl
+     * @param {Number} columnWidth the width in pixels of the column
+     * @param {Number} columnHeight the height in pixels of the column
+     * @returns {Object}
+     */
+    convertColumnToGrid(rowEl, columnEl, columnWidth, columnHeight) {
+        const infix = this.config.mobileBreakpoint;
+        // First, checking if the column only contains an image and if it is the
+        // case, converting it.
+        if (checkIfImageColumn(columnEl)) {
+            convertImageColumn(columnEl);
+        }
+
+        // Taking the grid padding into account.
+        const paddingX =
+            parseFloat(rowEl.style.getPropertyValue("--grid-item-padding-x")) || defaultGridPadding;
+        const paddingY =
+            parseFloat(rowEl.style.getPropertyValue("--grid-item-padding-y")) || defaultGridPadding;
+        columnWidth += 2 * paddingX;
+        columnHeight += 2 * paddingY;
+
+        // Computing the column and row spans.
+        const { rowGap, rowSize, columnGap, columnSize } = getGridProperties(rowEl);
+        const columnSpan = Math.round((columnWidth + columnGap) / (columnSize + columnGap));
+        const rowSpan = Math.ceil((columnHeight + rowGap) / (rowSize + rowGap));
+
+        // Removing the padding and offset classes.
+        const regex = /^(pt|pb|col-|offset-)/;
+        const toRemove = [...columnEl.classList].filter((c) => regex.test(c));
+        columnEl.classList.remove(...toRemove);
+
+        // Adding the grid classes.
+        columnEl.classList.add(
+            `g-col-${infix}-${columnSpan}`,
+            `g-height-${rowSpan}`,
+            `col-${infix}-${columnSpan}`
+        );
+        columnEl.classList.add("o_grid_item");
+
+        return { columnSpan, rowSpan };
+    }
+
+    /**
+     * Removes the grid properties from the grid column when it becomes a normal
+     * column.
+     *
+     * @param {Element} columnEl
+     */
+    convertToNormalColumn(columnEl) {
+        const infix = this.config.mobileBreakpoint;
+        const gridSizeClasses = columnEl.className.match(
+            new RegExp(`(g-col-${infix}|g-height)-[0-9]+`, "g")
+        );
+        columnEl.classList.remove(
+            "o_grid_item",
+            "o_grid_item_image",
+            "o_grid_item_image_contain",
+            ...gridSizeClasses
+        );
+        columnEl.style.removeProperty("z-index");
+        columnEl.style.removeProperty("--grid-item-padding-x");
+        columnEl.style.removeProperty("--grid-item-padding-y");
+        columnEl.style.removeProperty("grid-area");
+    }
+
+    /**
+     * Places each column in the grid based on their position and returns the
+     * lowest row end.
+     *
+     * @private
+     * @param {HTMLCollection} columnEls
+     *      The children of the row element we are toggling in grid mode.
+     * @param {Number} rowSize
+     * @param {Number} rowGap
+     * @param {Number} columnSize
+     * @param {Number} columnGap
+     * @returns {Number}
+     */
+    placeColumns(columnEls, rowSize, rowGap, columnSize, columnGap) {
+        const infix = this.config.mobileBreakpoint;
+        let maxRowEnd = 0;
+        const columnSpans = [];
+        let zIndex = 1;
+        const imageColumns = []; // array of boolean telling if it is a column with only an image.
+
+        for (const columnEl of columnEls) {
+            // Finding out if the images are alone in their column.
+            const isImageColumn = checkIfImageColumn(columnEl);
+            const imageEl = columnEl.querySelector("img");
+            // Checking if the column has a background color to take that into
+            // account when computing its size and padding (to make it look good).
+            const hasBackgroundColor = columnEl.classList.contains("o_cc");
+            const isImageWithoutPadding = isImageColumn && !hasBackgroundColor;
+
+            // Placing the column.
+            const style = window.getComputedStyle(columnEl);
+            // Horizontal placement.
+            const borderLeft = parseFloat(style.borderLeft);
+            const columnLeft =
+                isImageWithoutPadding && !borderLeft ? imageEl.offsetLeft : columnEl.offsetLeft;
+            // Getting the width of the column.
+            const paddingLeft = parseFloat(style.paddingLeft);
+            let width = isImageWithoutPadding
+                ? parseFloat(imageEl.scrollWidth)
+                : parseFloat(columnEl.scrollWidth) - (hasBackgroundColor ? 0 : 2 * paddingLeft);
+            const borderX = borderLeft + parseFloat(style.borderRight);
+            width += borderX + (hasBackgroundColor || isImageColumn ? 0 : 2 * defaultGridPadding);
+            let columnSpan = Math.round((width + columnGap) / (columnSize + columnGap));
+            if (columnSpan < 1) {
+                columnSpan = 1;
+            }
+            const columnStart = Math.round(columnLeft / (columnSize + columnGap)) + 1;
+            const columnEnd = columnStart + columnSpan;
+
+            // Vertical placement.
+            const borderTop = parseFloat(style.borderTop);
+            const columnTop =
+                isImageWithoutPadding && !borderTop ? imageEl.offsetTop : columnEl.offsetTop;
+            // Getting the top and bottom paddings and computing the row offset.
+            const paddingTop = parseFloat(style.paddingTop);
+            const paddingBottom = parseFloat(style.paddingBottom);
+            const rowOffsetTop = Math.floor((paddingTop + rowGap) / (rowSize + rowGap));
+            // Getting the height of the column.
+            let height = isImageWithoutPadding
+                ? parseFloat(imageEl.scrollHeight)
+                : parseFloat(columnEl.scrollHeight) -
+                  (hasBackgroundColor ? 0 : paddingTop + paddingBottom);
+            const borderY = borderTop + parseFloat(style.borderBottom);
+            height += borderY + (hasBackgroundColor || isImageColumn ? 0 : 2 * defaultGridPadding);
+            const rowSpan = Math.ceil((height + rowGap) / (rowSize + rowGap));
+            const rowStart =
+                Math.round(columnTop / (rowSize + rowGap)) +
+                1 +
+                (hasBackgroundColor || isImageWithoutPadding ? 0 : rowOffsetTop);
+            const rowEnd = rowStart + rowSpan;
+
+            columnEl.style.gridArea = `${rowStart} / ${columnStart} / ${rowEnd} / ${columnEnd}`;
+            columnEl.classList.add("o_grid_item");
+
+            // Adding the grid classes.
+            columnEl.classList.add(`g-col-${infix}-${columnSpan}`, `g-height-${rowSpan}`);
+            // Setting the initial z-index.
+            columnEl.style.zIndex = zIndex++;
+            // Setting the paddings.
+            if (hasBackgroundColor) {
+                columnEl.style.setProperty("--grid-item-padding-y", `${paddingTop}px`);
+                columnEl.style.setProperty("--grid-item-padding-x", `${paddingLeft}px`);
+            }
+            // Reload the images.
+            reloadLazyImages(columnEl);
+
+            maxRowEnd = Math.max(rowEnd, maxRowEnd);
+            columnSpans.push(columnSpan);
+            imageColumns.push(isImageColumn);
+        }
+
+        for (const [i, columnEl] of [...columnEls].entries()) {
+            // Removing padding and offset classes.
+            const regex = new RegExp(`^(((pt|pb)\\d{1,3}$)|col-${infix}-|offset-${infix}-)`);
+            const toRemove = [...columnEl.classList].filter((c) => regex.test(c));
+            columnEl.classList.remove(...toRemove);
+            columnEl.classList.add(`col-${infix}-` + columnSpans[i]);
+
+            // If the column only has an image, convert it.
+            if (imageColumns[i]) {
+                convertImageColumn(columnEl);
+            }
+        }
+
+        return maxRowEnd;
+    }
+
+    /**
      * Puts the grid item behind all the others (minimum z-index).
      */
     sendGridItemToBack() {
@@ -171,6 +354,69 @@ export class GridLayoutPlugin extends Plugin {
             columnEls.forEach((columnEl) => columnEl.style.zIndex++);
             this.overlayTarget.style.zIndex = 0;
         }
+    }
+
+    /**
+     * Toggles the row (= child element of containerEl) in grid mode.
+     *
+     * @private
+     * @param {Element} containerEl element with the class "container"
+     * @param {Function} preserveSelection called to preserve the text selection
+     *   when needed
+     */
+    toggleGridMode(containerEl, preserveSelection) {
+        const infix = this.config.mobileBreakpoint;
+        let rowEl = containerEl.querySelector(":scope > .row");
+        const outOfRowEls = [...containerEl.children].filter((el) => !el.classList.contains("row"));
+
+        // Keep the text selection.
+        const restoreSelection =
+            !rowEl || outOfRowEls.length > 0 ? preserveSelection().restore : () => {};
+
+        // For the snippets having elements outside of the row (and therefore not in
+        // a column), create a column and put these elements in it so they can also
+        // be placed in the grid.
+        if (rowEl && outOfRowEls.length > 0) {
+            const columnEl = document.createElement("div");
+            columnEl.classList.add(`col-${infix}-12`);
+            for (let i = outOfRowEls.length - 1; i >= 0; i--) {
+                columnEl.prepend(outOfRowEls[i]);
+            }
+            rowEl.prepend(columnEl);
+        }
+
+        // If the number of columns is "None", create a column with the content.
+        if (!rowEl) {
+            rowEl = document.createElement("div");
+            rowEl.classList.add("row");
+
+            const columnEl = document.createElement("div");
+            columnEl.classList.add(`col-${infix}-12`);
+
+            const containerChildren = containerEl.children;
+            // Looping backwards because elements are removed, so the indexes are
+            // not lost.
+            for (let i = containerChildren.length - 1; i >= 0; i--) {
+                columnEl.prepend(containerChildren[i]);
+            }
+            rowEl.appendChild(columnEl);
+            containerEl.appendChild(rowEl);
+        }
+        restoreSelection();
+
+        // Converting the columns to grid and getting back the number of rows.
+        const columnEls = rowEl.children;
+        const columnSize = rowEl.clientWidth / 12;
+        rowEl.style.position = "relative";
+        const rowCount = this.placeColumns(columnEls, rowSize, 0, columnSize, 0) - 1;
+        rowEl.style.removeProperty("position");
+        rowEl.dataset.rowCount = rowCount;
+
+        // Removing the classes that break the grid.
+        const classesToRemove = [...rowEl.classList].filter((c) => /^align-items/.test(c));
+        rowEl.classList.remove(...classesToRemove);
+
+        rowEl.classList.add("o_grid_mode");
     }
 
     /**
@@ -195,7 +441,7 @@ export class GridLayoutPlugin extends Plugin {
         // The columns move handles are not visible in mobile view to prevent
         // dragging them.
         const isColumn = targetEl.parentElement?.classList.contains("row");
-        if (isColumn && isMobileView(targetEl)) {
+        if (isColumn && this.dependencies.responsiveLayout.isMobileView(targetEl)) {
             return false;
         }
         return true;
@@ -225,7 +471,7 @@ export class GridLayoutPlugin extends Plugin {
                 // Toggle the grid mode if it is not already on.
                 if (!isRowInGridMode) {
                     const preserveSelection = this.dependencies.selection.preserveSelection;
-                    toggleGridMode(containerEl, preserveSelection);
+                    this.toggleGridMode(containerEl, preserveSelection);
                 }
                 const gridItemProps = getGridItemProperties(columnEl);
 
@@ -275,7 +521,7 @@ export class GridLayoutPlugin extends Plugin {
         // grid item and store its dimensions.
         if (!columnEl.classList.contains("o_grid_item")) {
             const { columnWidth, columnHeight } = dragState;
-            const spans = convertColumnToGrid(rowEl, columnEl, columnWidth, columnHeight);
+            const spans = this.convertColumnToGrid(rowEl, columnEl, columnWidth, columnHeight);
             dragState.columnSpan = spans.columnSpan;
             dragState.rowSpan = spans.rowSpan;
         }
@@ -380,7 +626,7 @@ export class GridLayoutPlugin extends Plugin {
             resizeGrid(rowEl);
         } else if (columnEl.classList.contains("o_grid_item")) {
             // Case when dropping a grid item in a non-grid dropzone.
-            convertToNormalColumn(columnEl);
+            this.convertToNormalColumn(columnEl);
         }
     }
 
@@ -399,7 +645,7 @@ export class GridLayoutPlugin extends Plugin {
             // grid item and store its dimensions.
             if (!columnEl.classList.contains("o_grid_item")) {
                 const { columnWidth, columnHeight } = dragState;
-                const spans = convertColumnToGrid(rowEl, columnEl, columnWidth, columnHeight);
+                const spans = this.convertColumnToGrid(rowEl, columnEl, columnWidth, columnHeight);
                 dragState.columnSpan = spans.columnSpan;
                 dragState.rowSpan = spans.rowSpan;
             }
@@ -417,7 +663,7 @@ export class GridLayoutPlugin extends Plugin {
             resizeGrid(rowEl);
         } else if (columnEl.classList.contains("o_grid_item")) {
             // Case when a grid item is dropped near a non-grid dropzone.
-            convertToNormalColumn(columnEl);
+            this.convertToNormalColumn(columnEl);
         }
     }
 
