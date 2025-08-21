@@ -115,6 +115,7 @@ class Shell(Command):
                 env = odoo.api.Environment(cr, uid, ctx)
                 local_vars['env'] = env
                 local_vars['self'] = env.user
+                cr.rollback()
                 self.console(local_vars)
                 cr.rollback()
         else:
