@@ -18,7 +18,7 @@ class PosOrder(models.Model):
     def _generate_pos_order_invoice(self):
         # Extend 'point_of_sale'
         # Add the simplified partner in case we do a simplified invoice and no partner is set
-        if not self.config_id.is_spanish:
+        if not self.config_id.use_spanish:
             return super()._generate_pos_order_invoice()
         for order in self:
             if order.account_move or not order.to_invoice or not order.is_l10n_es_simplified_invoice:
@@ -29,7 +29,7 @@ class PosOrder(models.Model):
 
     def _prepare_invoice_vals(self):
         res = super()._prepare_invoice_vals()
-        if self.config_id.is_spanish and self.is_l10n_es_simplified_invoice:
+        if self.config_id.use_spanish and self.is_l10n_es_simplified_invoice:
             res["journal_id"] = self.config_id.l10n_es_simplified_invoice_journal_id.id
         return res
 

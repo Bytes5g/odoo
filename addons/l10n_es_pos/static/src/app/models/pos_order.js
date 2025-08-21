@@ -5,12 +5,12 @@ import { roundCurrency } from "@point_of_sale/app/models/utils/currency";
 patch(PosOrder.prototype, {
     canBeSimplifiedInvoiced() {
         return (
-            this.config.is_spanish &&
+            this.config.use_spanish &&
             roundCurrency(this.getTotalWithTax(), this.currency) <
                 this.company.l10n_es_simplified_invoice_limit
         );
     },
     waitForPushOrder() {
-        return this.config.is_spanish ? true : super.waitForPushOrder(...arguments);
+        return this.config.use_spanish ? true : super.waitForPushOrder(...arguments);
     },
 });

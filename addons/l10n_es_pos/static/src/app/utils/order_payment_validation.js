@@ -5,12 +5,12 @@ import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 patch(OrderPaymentValidation.prototype, {
     shouldDownloadInvoice() {
-        return this.pos.config.is_spanish
+        return this.pos.config.use_spanish
             ? !this.order.is_l10n_es_simplified_invoice
             : super.shouldDownloadInvoice();
     },
     async beforePostPushOrderResolve(order, order_server_ids) {
-        if (this.pos.config.is_spanish) {
+        if (this.pos.config.use_spanish) {
             const invoiceName = await this.pos.data.call("pos.order", "get_invoice_name", [
                 order_server_ids,
             ]);
@@ -19,7 +19,7 @@ patch(OrderPaymentValidation.prototype, {
         return super.beforePostPushOrderResolve(...arguments);
     },
     async askBeforeValidation() {
-        if (this.pos.config.is_spanish && !this.skipAutomaticInvoicing()) {
+        if (this.pos.config.use_spanish && !this.skipAutomaticInvoicing()) {
             this.order.is_l10n_es_simplified_invoice =
                 this.order.canBeSimplifiedInvoiced() && !this.order.to_invoice;
             if (!this.order.is_l10n_es_simplified_invoice && !this.order.to_invoice) {
@@ -55,7 +55,7 @@ patch(OrderPaymentValidation.prototype, {
 
     skipAutomaticInvoicing() {
         if (
-            this.pos.config.is_spanish &&
+            this.pos.config.use_spanish &&
             this.order.is_settling_account &&
             this.order.lines.length === 0 &&
             !this.order.to_invoice

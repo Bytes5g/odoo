@@ -4,7 +4,7 @@ from odoo import api, fields, models
 class PosConfig(models.Model):
     _inherit = "pos.config"
 
-    is_spanish = fields.Boolean(string="Company located in Spain", compute="_compute_is_spanish")
+    use_spanish = fields.Boolean(string="Company located in Spain", compute="_compute_use_spanish")
     l10n_es_simplified_invoice_journal_id = fields.Many2one(
         comodel_name='account.journal',
         domain=[('type', '=', 'sale')],
@@ -17,9 +17,9 @@ class PosConfig(models.Model):
     )
 
     @api.depends("company_id")
-    def _compute_is_spanish(self):
+    def _compute_use_spanish(self):
         for pos in self:
-            pos.is_spanish = pos.company_id.country_code == "ES" and pos.l10n_es_simplified_invoice_journal_id
+            pos.use_spanish = pos.company_id.country_code == "ES" and pos.l10n_es_simplified_invoice_journal_id
 
     def _compute_simplified_partner_id(self):
         for config in self:
