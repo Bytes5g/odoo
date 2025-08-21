@@ -51,7 +51,7 @@ registry.category("web_tour.tours").add('configurator_translation', {
     // Features screen
     {
         content: "select confidentialité",
-        trigger: '.card:contains(Parseltongue_privacy)',
+        trigger: '.card:contains(Career)',
         run: "click",
     }, {
         id: "build_website",
