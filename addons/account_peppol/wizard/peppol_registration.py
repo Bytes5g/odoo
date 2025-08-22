@@ -232,10 +232,10 @@ class PeppolRegistration(models.TransientModel):
 
         if self.use_parent_connection:
             self.env.company.peppol_parent_company_id = self.selected_company_id
-            return self._action_send_notification(
-                title=None,
-                message=_("You can now send electronic invoices via Peppol on behalf of %s.", self.selected_company_id.name),
-            )
+        #     return self._action_send_notification(
+        #         title=None,
+        #         message=_("You can now send electronic invoices via Peppol on behalf of %s.", self.selected_company_id.name),
+        #     )
 
         if not self.is_branch_company and self.account_peppol_proxy_state in ('smp_registration', 'receiver', 'rejected'):
             raise UserError(
