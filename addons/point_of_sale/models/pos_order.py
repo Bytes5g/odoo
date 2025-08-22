@@ -1538,7 +1538,7 @@ class PosOrderLine(models.Model):
         :param stock_moves: recordset of `stock.move`, used for fifo/avco lines
         """
         for line in self.filtered(lambda l: not l.is_total_cost_computed):
-            product = line.product_id
+            product = line.product_id.with_company(line.company_id)
             if line._is_product_storable_fifo_avco() and stock_moves:
                 product_cost = product._compute_average_price(0, line.qty, line._get_stock_moves_to_consider(stock_moves, product))
                 if (product.cost_currency_id.is_zero(product_cost) and line.order_id.shipping_date and line.refunded_orderline_id):
