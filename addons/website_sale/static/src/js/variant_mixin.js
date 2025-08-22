@@ -5,6 +5,7 @@ import { KeepLast } from "@web/core/utils/concurrency";
 import { memoize, uniqueId } from "@web/core/utils/functions";
 import { insertThousandsSep } from "@web/core/utils/numbers";
 import { throttleForAnimation } from "@web/core/utils/timing";
+import { markup } from "@odoo/owl";
 import wSaleUtils from "@website_sale/js/website_sale_utils";
 
 const VariantMixin = {
@@ -24,13 +25,14 @@ const VariantMixin = {
      *
      * @param {MouseEvent} ev
      */
-    onChangeVariant: function (ev) {
-        var $parent = $(ev.target).closest('.js_product');
-        if (!$parent.data('uniqueId')) {
-            $parent.data('uniqueId', uniqueId());
+    onChangeVariant(ev) {
+        const parent = ev.target.closest('.js_product');
+        if (!parent.dataset.uniqueId) {
+            parent.dataset.uniqueId = uniqueId();
         }
-        this._throttledGetCombinationInfo(this, $parent.data('uniqueId'))(ev);
+        this._throttledGetCombinationInfo(this, parent.dataset.uniqueId)(ev);
     },
+
     /**
      * @see onChangeVariant
      *
@@ -38,41 +40,35 @@ const VariantMixin = {
      * @param {Event} ev
      * @returns {Deferred}
      */
-    _getCombinationInfo: function (ev) {
-        if ($(ev.target).hasClass('variant_custom_value')) {
-            return Promise.resolve();
-        }
+    async _getCombinationInfo(ev) {
+        if (ev.target.classList.contains('variant_custom_value')) return Promise.resolve();
+        const parent = ev.target.closest('.js_product');
+        if (!parent) return Promise.resolve();
+        const combination = wSaleUtils.getSelectedAttributeValues(parent);
 
-        const $parent = $(ev.target).closest('.js_product');
-        if(!$parent.length){
-            return Promise.resolve();
-        }
-        const combination = wSaleUtils.getSelectedAttributeValues($parent[0]);
-
-        return rpc('/website_sale/get_combination_info', {
-            'product_template_id': parseInt($parent.find('.product_template_id').val()),
-            'product_id': this._getProductId($parent),
+        const combinationInfo = await this.waitFor(rpc('/website_sale/get_combination_info', {
+            'product_template_id': parseInt(parent.querySelector('.product_template_id').value),
+            'product_id': this._getProductId(parent),
             'combination': combination,
-            'add_qty': parseInt($parent.find('input[name="add_qty"]').val()),
-            'uom_id': this._getUoMId($parent[0]),
+            'add_qty': parseInt(parent.querySelector('input[name="add_qty"]').value),
+            'uom_id': this._getUoMId(parent),
             'context': this.context,
-            ...this._getOptionalCombinationInfoParam($parent),
-        }).then((combinationData) => {
-            this._onChangeCombination(ev, $parent, combinationData);
-            this._checkExclusions($parent, combination);
-        });
+            ...this._getOptionalCombinationInfoParam(parent),
+        }));
+        this._onChangeCombination(ev, parent, combinationInfo);
+        this._checkExclusions(parent, combination);
     },
 
-    _getUoMId: function (element) {
+    _getUoMId(element) {
         return parseInt(element.querySelector('input[name="uom_id"]:checked')?.value)
     },
 
     /**
      * Hook to add optional info to the combination info call.
      *
-     * @param {$.Element} $product
+     * @param {Element} product
      */
-    _getOptionalCombinationInfoParam($product) {
+    _getOptionalCombinationInfoParam(product) {
         return {};
     },
 
@@ -81,50 +77,44 @@ const VariantMixin = {
      * the attribute value is configured as "custom" (see product_attribute_value.is_custom)
      *
      * @private
-     * @param {MouseEvent} ev
+     * @param {Element} el
      */
-    handleCustomValues: function ($target) {
-        var $variantContainer;
-        var $customInput = false;
-        if ($target.is('input[type=radio]') && $target.is(':checked')) {
-            $variantContainer = $target.closest('ul').closest('li');
-            $customInput = $target;
-        } else if ($target.is('select')) {
-            $variantContainer = $target.closest('li');
-            $customInput = $target
-                .find('option[value="' + $target.val() + '"]');
+    handleCustomValues(el) {
+        let variantContainer;
+        let customInput = false;
+        if (el.matches('input[type=radio]') && el.matches(':checked')) {
+            variantContainer = el.closest('ul').closest('li');
+            customInput = el;
+        } else if (el.matches('select')) {
+            variantContainer = el.closest('li');
+            customInput = el.querySelector(`option[value="${el.value}"]`);
         }
 
-        if ($variantContainer) {
-            if ($customInput && $customInput.data('is_custom') === 'True') {
-                var attributeValueId = $customInput.data('value_id');
-                var attributeValueName = $customInput.data('value_name');
-
-                if ($variantContainer.find('.variant_custom_value').length === 0
-                    || $variantContainer
-                        .find('.variant_custom_value')
-                        .data('custom_product_template_attribute_value_id') !== parseInt(
-                            attributeValueId
-                        )
+        if (variantContainer) {
+            const customValue = variantContainer.querySelector('.variant_custom_value');
+            if (customInput && customInput.dataset.isCustom === 'True') {
+                const attributeValueId = customInput.dataset.valueId;
+                if (
+                    !customValue
+                    || customValue.dataset.customProductTemplateAttributeValueId !== attributeValueId
                 ) {
-                    $variantContainer.find('.variant_custom_value').remove();
+                    customValue?.remove();
 
-                    const previousCustomValue = $customInput.attr("previous_custom_value");
-                    var $input = $('<input>', {
-                        type: 'text',
-                        'data-custom_product_template_attribute_value_id': attributeValueId,
-                        class: 'variant_custom_value form-control mt-2'
-                    });
-
-                    $input.attr('placeholder', attributeValueName);
-                    $input.addClass('custom_value_radio');
-                    $variantContainer.append($input);
+                    const previousCustomValue = customInput.getAttribute('previous_custom_value');
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.dataset.customProductTemplateAttributeValueId = attributeValueId;
+                    input.classList.add(
+                        'variant_custom_value', 'custom_value_radio', 'form-control', 'mt-2'
+                    );
+                    input.setAttribute('placeholder', customInput.dataset.valueName);
+                    variantContainer.appendChild(input);
                     if (previousCustomValue) {
-                        $input.val(previousCustomValue);
+                        input.value = previousCustomValue;
                     }
                 }
             } else {
-                $variantContainer.find('.variant_custom_value').remove();
+                customValue?.remove();
             }
         }
     },
@@ -132,13 +122,13 @@ const VariantMixin = {
     /**
      * Triggers the price computation and other variant specific changes
      *
-     * @param {$.Element} $container
+     * @param {Element} container
      */
-    triggerVariantChange: function ($container) {
-        $container.find('ul[data-attribute_exclusions]').trigger('change');
-        $container.find('input.js_variant_change:checked, select.js_variant_change').each(function () {
-            VariantMixin.handleCustomValues($(this));
-        });
+    triggerVariantChange(container) {
+        container.querySelectorAll('ul[data-attribute_exclusions]')
+            .forEach((el) => el.dispatchEvent(new Event('change')));
+        container.querySelectorAll('input.js_variant_change:checked, select.js_variant_change')
+            .forEach((el) => this.handleCustomValues(el));
     },
 
     //--------------------------------------------------------------------------
@@ -158,24 +148,23 @@ const VariantMixin = {
      * match a manually archived product
      *
      * @private
-     * @param {$.Element} $parent the parent container to apply exclusions
+     * @param {Element} parent the parent container to apply exclusions
      * @param {Array} combination the selected combination of product attribute values
      */
-    _checkExclusions: function ($parent, combination) {
-        var self = this;
-        var combinationData = $parent
-            .find('ul[data-attribute_exclusions]')
-            .data('attribute_exclusions');
+    _checkExclusions(parent, combination) {
+        const combinationData = parent
+            .querySelector('ul[data-attribute_exclusions]')
+            .dataset.attributeExclusions;
 
-        $parent
-            .find('option, input, label, .o_variant_pills')
-            .removeClass('css_not_available')
-            .removeAttr('disabled')
-            .filter('option, input')
-            .closest('li')
-            .removeAttr('title')
-            .data('excluded-by', '');
-
+        parent.querySelectorAll('option, input, label, .o_variant_pills').forEach(el => {
+            el.classList.remove('css_not_available');
+            el.removeAttribute('disabled');
+        });
+        parent.querySelectorAll('option, input').forEach(el => {
+            const li = el.closest('li');
+            li.removeAttribute('title');
+            li.dataset.excludedBy = '';
+        });
         // exclusion rules: array of ptav
         // for each of them, contains array with the other ptav they exclude
         if (combinationData.exclusions) {
@@ -186,8 +175,8 @@ const VariantMixin = {
                     Object.values(combinationData.exclusions[current_ptav]).forEach((excluded_ptav) => {
                         // disable the excluded input (even when not already selected)
                         // to give a visual feedback before click
-                        self._disableInput(
-                            $parent,
+                        this._disableInput(
+                            parent,
                             excluded_ptav,
                             current_ptav,
                             combinationData.mapped_attribute_names
@@ -213,14 +202,14 @@ const VariantMixin = {
                             if (ptav === ptavOther) {
                                 return;
                             }
-                            self._disableInput(
-                                $parent,
+                            this._disableInput(
+                                parent,
                                 ptav,
                                 ptavOther,
                                 combinationData.mapped_attribute_names,
                             );
-                        })
-                    })
+                        });
+                    });
                 } else if (
                     !!ptavCommon
                     && (combination.length === excludedCombination.length)
@@ -232,25 +221,27 @@ const VariantMixin = {
                         if (ptav === disabledPtav) {
                             return;
                         }
-                        self._disableInput(
-                            $parent,
+                        this._disableInput(
+                            parent,
                             disabledPtav,
                             ptav,
                             combinationData.mapped_attribute_names,
-                        )
+                        );
                     });
                 }
             });
         }
     },
+
     /**
      * Extracted to a method to be extendable by other modules
      *
-     * @param {$.Element} $parent
+     * @param {Element} parent
      */
-    _getProductId: function ($parent) {
-        return parseInt($parent.find('.product_id').val());
+    _getProductId(parent) {
+        return parseInt(parent.querySelector('.product_id').value);
     },
+
     /**
      * Will disable the input/option that refers to the passed attributeValueId.
      * This is used for showing the user that some combinations are not available.
@@ -260,7 +251,7 @@ const VariantMixin = {
      * e.g: Not available with Color: Black
      *
      * @private
-     * @param {$.Element} $parent
+     * @param {Element} parent
      * @param {integer} attributeValueId
      * @param {integer} excludedBy The attribute value that excludes this input
      * @param {Object} attributeNames A dict containing all the names of the attribute values
@@ -269,49 +260,52 @@ const VariantMixin = {
      *   the name of the attribute value that excludes this input
      *   e.g: Not available with Customizable Desk (Color: Black)
      */
-    _disableInput: function ($parent, attributeValueId, excludedBy, attributeNames, productName) {
-        var $input = $parent
-            .find('option[value=' + attributeValueId + '], input[value=' + attributeValueId + ']');
-        $input.addClass('css_not_available').prop('disabled', true);
-        $input.closest('label').addClass('css_not_available');
-        $input.closest('.o_variant_pills').addClass('css_not_available');
+    _disableInput(parent, attributeValueId, excludedBy, attributeNames, productName) {
+        const input = parent
+            .querySelector(`option[value=${attributeValueId}], input[value=${attributeValueId}]`);
+        input.classList.add('css_not_available')
+        input.disabled = true;
+        input.closest('label').classList.add('css_not_available');
+        input.closest('.o_variant_pills').classList.add('css_not_available');
 
-        const $li = $input.closest('li');
+        const li = input.closest('li');
 
         if (excludedBy && attributeNames) {
-            var excludedByData = [];
-            if ($li.data('excluded-by')) {
-                excludedByData = $li.data('excluded-by');
+            let excludedByData = [];
+            if (li.dataset.excludedBy) {
+                excludedByData = li.dataset.excludedBy.split(',');
             }
 
-            var excludedByName = attributeNames[excludedBy];
+            let excludedByName = attributeNames[excludedBy];
             if (productName) {
-                excludedByName = productName + ' (' + excludedByName + ')';
+                excludedByName = `${productName} (${excludedByName})`;
             }
             excludedByData.push(excludedByName);
 
-            $li.attr('title', _t('Not available with %s', excludedByData.join(', ')));
-            $li.data('excluded-by', excludedByData);
+            li.setAttribute('title', _t("Not available with %s", excludedByData.join(', ')));
+            li.dataset.excludedBy = excludedByData.join(',');
         }
     },
+
     /**
      * @see onChangeVariant
      *
      * @private
      * @param {MouseEvent} ev
-     * @param {$.Element} $parent
+     * @param {Element} parent
      * @param {Array} combination
      */
-    _onChangeCombination: function (ev, $parent, combination) {
+    _onChangeCombination(ev, parent, combination) {
         const isCombinationPossible = !!combination.is_combination_possible;
-        const $pricePerUom = $parent.find(".o_base_unit_price:first .oe_currency_value");
-        if ($pricePerUom.length) {
-            if (isCombinationPossible && combination.base_unit_price != 0) {
-                $pricePerUom.parents(".o_base_unit_price_wrapper").removeClass("d-none");
-                $pricePerUom.text(this._priceToStr(combination.base_unit_price));
-                $parent.find(".oe_custom_base_unit:first").text(combination.base_unit_name);
-            } else {
-                $pricePerUom.parents(".o_base_unit_price_wrapper").addClass("d-none");
+        const pricePerUom = parent.querySelector('.o_base_unit_price')
+            ?.querySelector('.oe_currency_value');
+        if (pricePerUom) {
+            const hasPrice = isCombinationPossible && combination.base_unit_price != 0;
+            pricePerUom.closest('.o_base_unit_price_wrapper').classList.toggle('d-none', !hasPrice);
+            if (hasPrice) {
+                pricePerUom.textContent = this._priceToStr(combination.base_unit_price);
+                parent.querySelector('.oe_custom_base_unit')
+                    ?.querySelector(combination.base_unit_name);
             }
         }
 
@@ -325,69 +319,59 @@ const VariantMixin = {
                 new CustomEvent('view_item_event', {'detail': combination['product_tracking_info']})
             );
         }
-        const addToCart = $parent.find('#add_to_cart_wrap');
-        const contactUsButton = $parent.parents('#product_details').find('#contact_us_wrapper');
-        const productPrice = $parent.find('.product_price');
-        const quantity = $parent.find('.css_quantity');
-        const product_unavailable = $parent.find('#product_unavailable');
-        if (combination.prevent_zero_price_sale) {
-            productPrice.removeClass('d-inline-block').addClass('d-none');
-            quantity.removeClass('d-inline-flex').addClass('d-none');
-            addToCart.removeClass('d-inline-flex').addClass('d-none');
-            contactUsButton.removeClass('d-none').addClass('d-flex');
-            product_unavailable.removeClass('d-none').addClass('d-flex');
-        } else {
-            productPrice.removeClass('d-none').addClass('d-inline-block');
-            quantity.removeClass('d-none').addClass('d-inline-flex');
-            addToCart.removeClass('d-none').addClass('d-inline-flex');
-            contactUsButton.removeClass('d-flex').addClass('d-none');
-            product_unavailable.removeClass('d-flex').addClass('d-none');
-        }
-        const url = contactUsButton.find('a').attr('data-url');
-        contactUsButton.find('a').attr('href', `${url}?subject=${combination.display_name}`);
+        const addToCart = parent.querySelector('#add_to_cart_wrap');
+        const contactUsButton = parent.closest('#product_details')
+            .querySelector('#contact_us_wrapper');
+        const productPrice = parent.querySelector('.product_price');
+        const quantity = parent.querySelector('.css_quantity');
+        const productUnavailable = parent.querySelector('#product_unavailable');
+        const preventSale = combination.prevent_zero_price_sale;
+        productPrice.classList.toggle('d-inline-block', !preventSale);
+        productPrice.classList.toggle('d-none', preventSale);
+        quantity.classList.toggle('d-inline-flex', !preventSale);
+        quantity.classList.toggle('d-none', preventSale);
+        addToCart.classList.toggle('d-inline-flex', !preventSale);
+        addToCart.classList.toggle('d-none', preventSale);
+        contactUsButton.classList.toggle('d-none', !preventSale);
+        contactUsButton.classList.toggle('d-flex', preventSale);
+        productUnavailable.classList.toggle('d-none', !preventSale);
+        productUnavailable.classList.toggle('d-flex', preventSale);
+        const contactUsButtonLink = contactUsButton.querySelector('a');
+        const url = contactUsButtonLink.getAttribute('data-url');
+        contactUsButtonLink.setAttribute('href', `${url}?subject=${combination.display_name}`);
 
-        const self = this;
-        const $price = $parent.find(".oe_price:first .oe_currency_value");
-        const $default_price = $parent.find(".oe_default_price:first .oe_currency_value");
-        const $compare_price = $parent.find(".oe_compare_list_price")
-        $price.text(self._priceToStr(combination.price));
-        $default_price.text(self._priceToStr(combination.list_price));
+        const price = parent.querySelector('.oe_price').querySelector('oe_currency_value');
+        const defaultPrice = parent.querySelector('.oe_default_price')
+            .querySelector('.oe_currency_value');
+        const comparePrice = parent.querySelector('.oe_compare_list_price');
+        price.textContent = this._priceToStr(combination.price);
+        defaultPrice.textContent = this._priceToStr(combination.list_price);
 
-        this._toggleDisable($parent, isCombinationPossible);
+        this._toggleDisable(parent, isCombinationPossible);
 
-        if (combination.has_discounted_price) {
-            $default_price
-                .closest('.oe_website_sale')
-                .addClass("discount");
-            $default_price.parent().removeClass('d-none');
-            $compare_price.addClass("d-none");
-        } else {
-            $default_price
-                .closest('.oe_website_sale')
-                .removeClass("discount");
-            $default_price.parent().addClass('d-none');
-            $compare_price.removeClass("d-none");
-        }
+        defaultPrice.closest('.oe_website_sale').classList
+            .toggle('discount', combination.has_discounted_price);
+        defaultPrice.parentElement.classList.toggle('d-none', !combination.has_discounted_price);
+        comparePrice.classList.toggle('d-none', combination.has_discounted_price);
 
         // update images & tags only when changing product
         // or when either ids are 'false', meaning dynamic products.
         // Dynamic products don't have images BUT they may have invalid
         // combinations that need to disable the image.
         if (!combination.no_product_change) {
-            const rootComponentSelectors = ['tr.js_product', '.oe_website_sale'];
-            self._updateProductImage(
-                $parent.closest(rootComponentSelectors.join(', ')), combination.carousel
+            this._updateProductImage(
+                parent.closest('tr.js_product, .oe_website_sale'), combination.carousel
             );
-            $parent
-                .find('.o_product_tags:first')
-                .replaceWith(combination.product_tags);
+            const oldProductTags = parent.querySelector('.o_product_tags');
+            oldProductTags.insertAdjacentHTML('beforebegin', markup(combination.product_tags));
+            oldProductTags.remove();
         }
 
-        const productIdInput = $parent[0].querySelector('.product_id');
+        const productIdInput = parent.querySelector('.product_id');
         productIdInput.value = combination.product_id || 0;
         productIdInput.dispatchEvent(new Event('change', { bubbles: true }));
 
-        this.handleCustomValues($(ev.target));
+        this.handleCustomValues(ev.target);
     },
 
     /**
@@ -396,17 +380,20 @@ const VariantMixin = {
      * @private
      * @param {float} price
      */
-    _priceToStr: function (price) {
-        var precision = 2;
+    _priceToStr(price) {
+        let precision = 2;
 
-        if ($('.decimal_precision').length) {
-            precision = parseInt($('.decimal_precision').last().data('precision'));
+        if (this.el.querySelector('.decimal_precision')) {
+            precision = parseInt(Array.from(
+                this.el.querySelectorAll('.decimal_precision')
+            ).at(-1).dataset.precision);
         }
-        var formatted = price.toFixed(precision).split(".");
+        const formatted = price.toFixed(precision).split('.');
         const { thousandsSep, decimalPoint, grouping } = localization;
         formatted[0] = insertThousandsSep(formatted[0], thousandsSep, grouping);
         return formatted.join(decimalPoint);
     },
+
     /**
      * Returns a throttled `_getCombinationInfo` with a leading and a trailing
      * call, which is memoized per `uniqueId`, and for which previous results
@@ -431,19 +418,20 @@ const VariantMixin = {
      */
     _throttledGetCombinationInfo: memoize(function (self, uniqueId) {
         const keepLast = new KeepLast();
-        var _getCombinationInfo = throttleForAnimation(self._getCombinationInfo.bind(self));
+        const _getCombinationInfo = throttleForAnimation(self._getCombinationInfo.bind(self));
         return (ev, params) => keepLast.add(_getCombinationInfo(ev, params));
     }),
+
     /**
-     * Toggles the disabled class depending on the $parent element
+     * Toggles the disabled class depending on the parent element
      * and the possibility of the current combination.
      *
      * @private
-     * @param {$.Element} $parent
+     * @param {Element} parent
      * @param {boolean} isCombinationPossible
      */
-    _toggleDisable: function ($parent, isCombinationPossible) {
-        $parent.toggleClass('css_not_available', !isCombinationPossible);
+    _toggleDisable(parent, isCombinationPossible) {
+        parent.classList.toggle('css_not_available', !isCombinationPossible);
     },
 };
 

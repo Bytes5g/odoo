@@ -101,7 +101,7 @@ export class ProductComparison extends Interaction {
         const productTemplateId = parseInt(button.dataset.productTemplateId);
         const showQuantity = Boolean(button.dataset.showQuantity);
 
-         this.services['cart'].add({
+        this.services['cart'].add({
             productTemplateId: productTemplateId,
             productId: productId,
         }, {
