@@ -98,10 +98,6 @@ class ResCompany(models.Model):
     # HELPER METHODS
     # -------------------------------------------------------------------------
 
-    def _get_peppol_company(self):
-        self.ensure_one()
-        return self.peppol_parent_company_id or self
-
     def _get_active_peppol_parent_company(self):
         """
         Gets the closest parent company (relative from the current)
@@ -198,13 +194,10 @@ class ResCompany(models.Model):
     # COMPUTE METHODS
     # -------------------------------------------------------------------------
 
-    @api.depends('peppol_parent_company_id')
+    @api.depends('account_edi_proxy_client_ids')
     def _compute_account_peppol_edi_user(self):
         for company in self:
-            company.account_peppol_edi_user = company \
-                ._get_peppol_company() \
-                .account_edi_proxy_client_ids \
-                .filtered(lambda u: u.proxy_type == 'peppol')
+            company.account_peppol_edi_user = company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')
 
     @api.depends('account_peppol_proxy_state')
     def _compute_peppol_purchase_journal_id(self):
@@ -250,7 +243,7 @@ class ResCompany(models.Model):
     def _compute_peppol_can_send(self):
         can_send_domain = self.env['account_edi_proxy_client.user']._get_can_send_domain()
         for company in self:
-            company.peppol_can_send = company._get_peppol_company().account_peppol_proxy_state in can_send_domain
+            company.peppol_can_send = company.account_peppol_proxy_state in can_send_domain
 
     # -------------------------------------------------------------------------
     # LOW-LEVEL METHODS

@@ -231,7 +231,13 @@ class PeppolRegistration(models.TransientModel):
         self._ensure_mandatory_fields()
 
         if self.use_parent_connection:
-            self.env.company.peppol_parent_company_id = self.selected_company_id
+            self.env.company.write({
+                'peppol_parent_company_id': self.selected_company_id,
+                'peppol_eas': self.peppol_eas,
+                'peppol_endpoint': self.peppol_endpoint,
+                'account_peppol_contact_email': self.contact_email,
+                'account_peppol_phone_number': self.phone_number,
+            })
         #     return self._action_send_notification(
         #         title=None,
         #         message=_("You can now send electronic invoices via Peppol on behalf of %s.", self.selected_company_id.name),
@@ -241,7 +247,7 @@ class PeppolRegistration(models.TransientModel):
             raise UserError(
                 _('Cannot register a user with a %s application', self.account_peppol_proxy_state))
 
-        edi_user = self.edi_user_id or self.env['account_edi_proxy_client.user']._register_proxy_user(self.selected_company_id, 'peppol', self.edi_mode)
+        edi_user = self.edi_user_id or self.env['account_edi_proxy_client.user']._register_proxy_user(self.env.company, 'peppol', self.edi_mode)
 
         # if there is an error when activating the participant below,
         # the client side is rolled back and the edi user is deleted on the client side
@@ -276,12 +282,12 @@ class PeppolRegistration(models.TransientModel):
                 'message': _('Your registration has been rejected. Please contact the support for further assistance.'),
             },
         }
-        state = self.selected_company_id.account_peppol_proxy_state
+        state = self.env.company.account_peppol_proxy_state
 
         if state == 'sender':
             # if user asked to register as a receiver, state would've been 'smp_registration'
             # so this is the final registration state for sender-only registration
-            self.selected_company_id._account_peppol_send_welcome_email()
+            self.env.company._account_peppol_send_welcome_email()
 
         return self._action_send_notification(
             title=None,

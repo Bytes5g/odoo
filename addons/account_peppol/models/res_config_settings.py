@@ -48,7 +48,7 @@ class ResConfigSettings(models.TransientModel):
     def button_peppol_disconnect_branch_from_parent(self):
         self.ensure_one()
         previous_parent_company_name = self.company_id.peppol_parent_company_id.name
-        self.company_id.peppol_parent_company_id = False
+        self.account_peppol_edi_user._peppol_deregister_participant()
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
