@@ -14,6 +14,11 @@ class PeppolRegistration(models.TransientModel):
     _name = 'peppol.registration'
     _description = "Peppol Registration"
 
+    company_id = fields.Many2one(
+        comodel_name='res.company',
+        required=True,
+        default=lambda self: self.env.company,
+    )
     is_branch_company = fields.Boolean(
         default=lambda self: bool(self.env.company.parent_id),
     )
@@ -32,6 +37,9 @@ class PeppolRegistration(models.TransientModel):
             if ((parent_company := self.env.company._get_active_peppol_parent_company())
                 and parent_company in self.env.user.company_ids)
             else 'use_self',
+    )
+    can_use_parent_connection = fields.Boolean(
+        default=lambda self: self.env.company._get_active_peppol_parent_company() in self.env.user.company_ids,
     )
     use_parent_connection = fields.Boolean(compute='_compute_use_parent_connection')
     selected_company_id = fields.Many2one(
@@ -115,7 +123,7 @@ class PeppolRegistration(models.TransientModel):
     @api.depends('selected_company_id.account_edi_proxy_client_ids')
     def _compute_edi_user_id(self):
         for wizard in self:
-            wizard.edi_user_id = wizard.selected_company_id.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
+            wizard.edi_user_id = wizard.company_id.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
 
     @api.depends('selected_company_id', 'peppol_eas', 'peppol_endpoint', 'smp_registration', 'peppol_external_provider', 'use_parent_connection')
     def _compute_peppol_warnings(self):
@@ -150,7 +158,7 @@ class PeppolRegistration(models.TransientModel):
     @api.depends('selected_company_id', 'edi_user_id', 'peppol_eas')
     def _compute_edi_mode(self):
         for wizard in self:
-            wizard.edi_mode = wizard.selected_company_id._get_peppol_edi_mode(temporary_eas=wizard.peppol_eas)
+            wizard.edi_mode = wizard.company_id._get_peppol_edi_mode(temporary_eas=wizard.peppol_eas)
 
     @api.depends('selected_company_id', 'peppol_eas', 'peppol_endpoint')
     def _compute_smp_registration_external_provider(self):
@@ -159,7 +167,7 @@ class PeppolRegistration(models.TransientModel):
             external_provider = None
             if wizard.peppol_eas and wizard.peppol_endpoint:
                 edi_identification = f'{wizard.peppol_eas}:{wizard.peppol_endpoint}'
-                peppol_info = wizard.selected_company_id._get_company_info_on_peppol(edi_identification)
+                peppol_info = wizard.company_id._get_company_info_on_peppol(edi_identification)
                 is_company_on_peppol = peppol_info['is_on_peppol']
                 external_provider = peppol_info['external_provider']
             wizard.smp_registration = not is_company_on_peppol  # Register on smp if not on Peppol
@@ -175,7 +183,8 @@ class PeppolRegistration(models.TransientModel):
             self.is_branch_company,
             self.active_parent_company,
             not self.use_parent_connection,
-            f"{self.peppol_eas}:{self.peppol_endpoint}" == f"{self.active_parent_company.peppol_eas}:{self.active_parent_company.peppol_endpoint}",
+            self.peppol_eas == self.active_parent_company.peppol_eas,
+            self.peppol_endpoint == self.active_parent_company.peppol_endpoint,
         ))
 
     def _ensure_mandatory_fields(self):
@@ -231,17 +240,19 @@ class PeppolRegistration(models.TransientModel):
         self._ensure_mandatory_fields()
 
         if self.use_parent_connection:
-            self.env.company.peppol_parent_company_id = self.selected_company_id
-            return self._action_send_notification(
-                title=None,
-                message=_("You can now send electronic invoices via Peppol on behalf of %s.", self.selected_company_id.name),
-            )
+            self.env.company.write({
+                'peppol_parent_company_id': self.selected_company_id,
+                'peppol_eas': self.peppol_eas,
+                'peppol_endpoint': self.peppol_endpoint,
+                'account_peppol_contact_email': self.contact_email,
+                'account_peppol_phone_number': self.phone_number,
+            })
 
         if not self.is_branch_company and self.account_peppol_proxy_state in ('smp_registration', 'receiver', 'rejected'):
             raise UserError(
                 _('Cannot register a user with a %s application', self.account_peppol_proxy_state))
 
-        edi_user = self.edi_user_id or self.env['account_edi_proxy_client.user']._register_proxy_user(self.selected_company_id, 'peppol', self.edi_mode)
+        edi_user = self.edi_user_id or self.env['account_edi_proxy_client.user']._register_proxy_user(self.env.company, 'peppol', self.edi_mode)
 
         # if there is an error when activating the participant below,
         # the client side is rolled back and the edi user is deleted on the client side
@@ -276,12 +287,12 @@ class PeppolRegistration(models.TransientModel):
                 'message': _('Your registration has been rejected. Please contact the support for further assistance.'),
             },
         }
-        state = self.selected_company_id.account_peppol_proxy_state
+        state = self.env.company.account_peppol_proxy_state
 
         if state == 'sender':
             # if user asked to register as a receiver, state would've been 'smp_registration'
             # so this is the final registration state for sender-only registration
-            self.selected_company_id._account_peppol_send_welcome_email()
+            self.env.company._account_peppol_send_welcome_email()
 
         return self._action_send_notification(
             title=None,

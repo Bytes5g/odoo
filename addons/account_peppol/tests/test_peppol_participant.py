@@ -27,6 +27,22 @@ class TestPeppolParticipant(TransactionCase):
             'content': b64encode(file_open('account_peppol/tests/assets/private_key.pem', 'rb').read()),
         }])
 
+    def _patch_register_proxy_user_id_client(self, new_id_client_character: str):
+        assert len(new_id_client_character) == 1
+        return patch(
+            # use different ID client to avoid unique error when creating the new EDI user
+            'odoo.addons.account_edi_proxy_client.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._register_proxy_user',
+            lambda edi_user, company, proxy_type, edi_mode: edi_user.create([{
+                'id_client': ID_CLIENT.replace('x', new_id_client_character),
+                'company_id': company.id,
+                'proxy_type': proxy_type,
+                'edi_mode': edi_mode,
+                'edi_identification': f'{company.peppol_eas}:{company.peppol_endpoint}',
+                'private_key_id': self.private_key.id,
+                'refresh_token': FAKE_UUID,
+            }])
+        )
+
     def _get_branch_companies_setup(self, register_branch_spoiled=False):
         parent_company = self.env.company
         parent_wizard = self.env['peppol.registration'].create([self._get_participant_vals()])
@@ -46,8 +62,13 @@ class TestPeppolParticipant(TransactionCase):
         self.cr.precommit.run()  # load the COA
 
         if register_branch_spoiled:
-            wizard_spoiled = self.env['peppol.registration'].with_company(branch_spoiled).create([{}])
-            wizard_spoiled.button_register_peppol_participant()
+            with self._patch_register_proxy_user_id_client('a'):
+                self.env['peppol.registration'] \
+                    .with_company(branch_spoiled) \
+                    .create([{}]) \
+                    .button_register_peppol_participant()
+            self.assertTrue(branch_spoiled.account_peppol_edi_user)
+            self.assertTrue(branch_spoiled.peppol_parent_company_id)
 
         return parent_company, branch_spoiled, branch_independent
 
@@ -251,13 +272,14 @@ class TestPeppolParticipant(TransactionCase):
             'contact_email': parent_company.account_peppol_contact_email,
             'phone_number': parent_company.account_peppol_phone_number,
         }])
-        wizard_spoiled.button_register_peppol_participant()
+        with self._patch_register_proxy_user_id_client('a'):
+            wizard_spoiled.button_register_peppol_participant()
         self.assertRecordValues(branch_spoiled, [{
             'peppol_parent_company_id': parent_company.id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': False,
-            'account_peppol_contact_email': False,
-            'account_peppol_phone_number': False,
+            'peppol_eas': parent_company.peppol_eas,
+            'peppol_endpoint': parent_company.peppol_endpoint,
+            'account_peppol_contact_email': parent_company.account_peppol_contact_email,
+            'account_peppol_phone_number': parent_company.account_peppol_phone_number,
         }])
 
     def test_peppol_branch_spoiled_reconnect(self):
@@ -266,10 +288,15 @@ class TestPeppolParticipant(TransactionCase):
         """
         _parent_company, branch_spoiled, _branch_independent = self._get_branch_companies_setup(register_branch_spoiled=True)
         settings_spoiled = self.env['res.config.settings'].with_company(branch_spoiled).create([{}])
-        settings_spoiled.button_peppol_disconnect_branch_from_parent()
+        with (
+            patch('odoo.addons.account_peppol.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._cron_peppol_get_message_status'),
+            patch('odoo.addons.account_peppol.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._cron_peppol_get_new_documents'),
+        ):  # prevent external request from the CRONs
+            settings_spoiled.button_peppol_disconnect_branch_from_parent()
         self.assertFalse(branch_spoiled.peppol_parent_company_id)
         wizard_spoiled = self.env['peppol.registration'].with_company(branch_spoiled).create([{}])
-        wizard_spoiled.button_register_peppol_participant()
+        with self._patch_register_proxy_user_id_client('a'):
+            wizard_spoiled.button_register_peppol_participant()
         self.assertTrue(branch_spoiled.peppol_parent_company_id)
 
     def test_peppol_branch_spoiled_user_access(self):
@@ -296,14 +323,15 @@ class TestPeppolParticipant(TransactionCase):
         When unregistering the parent company, the child that uses the parent's connection should also disconnect automatically
         """
         _parent_company, branch_spoiled, _branch_independent = self._get_branch_companies_setup(register_branch_spoiled=True)
-
         config_wizard_parent = self.env['peppol.config.wizard'].new({})
         with (
             patch('odoo.addons.account_peppol.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._cron_peppol_get_message_status'),
             patch('odoo.addons.account_peppol.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._cron_peppol_get_new_documents'),
         ):  # prevent external request from the CRONs
             config_wizard_parent.button_peppol_unregister()
+
         self.assertFalse(branch_spoiled.peppol_parent_company_id)
+        self.assertFalse(branch_spoiled.account_peppol_edi_user)
 
     def test_peppol_branch_independent_registration(self):
         """
@@ -335,19 +363,7 @@ class TestPeppolParticipant(TransactionCase):
             # prevent raising from setting bad/fake phone numbers; just for testing
             wizard_independent.write(wizard_independent_values)
 
-        with patch(
-            # use different ID client to avoid unique error when creating the new EDI user
-            'odoo.addons.account_edi_proxy_client.models.account_edi_proxy_user.Account_Edi_Proxy_ClientUser._register_proxy_user',
-            lambda edi_user, company, proxy_type, edi_mode: edi_user.create([{
-                'id_client': ID_CLIENT.replace('x', 'a'),
-                'company_id': company.id,
-                'proxy_type': proxy_type,
-                'edi_mode': edi_mode,
-                'edi_identification': '0208:0477471111',
-                'private_key_id': self.private_key.id,
-                'refresh_token': FAKE_UUID,
-            }])
-        ):
+        with self._patch_register_proxy_user_id_client('b'):
             wizard_independent.button_register_peppol_participant()
 
         self.assertRecordValues(branch_independent, [{

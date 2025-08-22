@@ -58,5 +58,7 @@ class AccountMoveSendWizard(models.TransientModel):
                 raise AccessError(_("You are not allowed to send invoice on behalf of %s.",
                                     self.move_id.company_id.peppol_parent_company_id.sudo().name))  # sudo needed because the current user does not have access
             if registration_action := self._do_peppol_pre_send(self.move_id):
+                if not self.env.user.has_group('base.group_erp_manager'):
+                    raise AccessError(_("Only user with administrator access can configure Peppol."))
                 return registration_action
         return super().action_send_and_print(allow_fallback_pdf=allow_fallback_pdf)

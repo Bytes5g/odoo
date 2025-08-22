@@ -398,8 +398,11 @@ class Account_Edi_Proxy_ClientUser(models.Model):
 
     def _peppol_deregister_participant(self):
         self.ensure_one()
+        connected_child_companies = self.env['res.company'].search([('peppol_parent_company_id', '=', self.company_id.id)])
+        edi_users_to_deregister = self + connected_child_companies.account_peppol_edi_user
+        companies_to_deregister = self.company_id + connected_child_companies
 
-        if self.company_id.account_peppol_proxy_state == 'receiver':
+        if 'receiver' in edi_users_to_deregister.mapped('company_id.account_peppol_proxy_state'):
             # fetch all documents and message statuses before unlinking the edi user
             # so that the invoices are acknowledged
             self._cron_peppol_get_message_status()
@@ -407,17 +410,15 @@ class Account_Edi_Proxy_ClientUser(models.Model):
             if not modules.module.current_test:
                 self.env.cr.commit()
 
-        if self.company_id.account_peppol_proxy_state != 'not_registered':
-            self._call_peppol_proxy(endpoint='/api/peppol/1/cancel_peppol_registration')
+        for edi_user in edi_users_to_deregister:
+            if edi_user.company_id.account_peppol_proxy_state != 'not_registered':
+                edi_user._call_peppol_proxy(endpoint='/api/peppol/1/cancel_peppol_registration')
 
-        # Disconnect all children company that uses this peppol connection
-        connected_child_companies = self.env['res.company'].search([('peppol_parent_company_id', '=', self.company_id.id)])
-        connected_child_companies.peppol_parent_company_id = False
-
-        self.company_id.account_peppol_proxy_state = 'not_registered'
-        self.company_id.account_peppol_migration_key = False
-        self.company_id.peppol_external_provider = None
-        self.unlink()
+        companies_to_deregister.peppol_parent_company_id = False
+        companies_to_deregister.account_peppol_proxy_state = 'not_registered'
+        companies_to_deregister.account_peppol_migration_key = False
+        companies_to_deregister.peppol_external_provider = None
+        edi_users_to_deregister.unlink()
 
     @api.model
     def _peppol_auto_register_services(self, module):
