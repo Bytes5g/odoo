@@ -76,9 +76,6 @@
                                 <field name="company_id" options="{'no_create': True}" required="action == 'push'" groups="base.group_multi_company" placeholder="Visible to all"/>
                                 <field name="sequence" string="Sequence" groups="base.group_no_one"/>
                             </group>
-                            <group name="propagation_group" string="Propagation">
-                                <field name="propagate_warehouse_id" invisible="action == 'push'"/>
-                            </group>
                             <group string="Options" invisible="action not in ['pull', 'push', 'pull_push']">
                                 <field name="partner_address_id" invisible="action == 'push'"/>
                                 <field name="propagate_cancel" invisible="action == 'push'"/>
