@@ -289,8 +289,8 @@ export class PosData extends Reactive {
         delete data["pos.order.line"];
 
         this.models.loadData(data, this.modelToLoad);
-        this.models.loadData({ "pos.order": order, "pos.order.line": orderlines });
         const dbData = await this.loadIndexedDBData();
+        this.models.loadData({ "pos.order": order, "pos.order.line": orderlines });
         this.loadedIndexedDBProducts = dbData ? dbData["product.product"] : [];
         this.sanitizeData();
         this.network.loading = false;
