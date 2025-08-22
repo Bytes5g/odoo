@@ -1,67 +1,57 @@
 import { Interaction } from "@web/public/interaction";
 import { renderToElement } from "@web/core/utils/render";
 
-export class BaseImagePopup extends Interaction {
+export class BaseLightbox extends Interaction {
     setup() {
         this.modalEl = null;
+        this.onModalKeydownBound = this.onModalKeydown.bind(this);
+        this.onLightboxClickBound = this.onLightboxClick.bind(this);
     }
 
     /**
-     * Common method to open modal.
-     * @param {Object} context - Custom properties to render template
-     * @param {String} templateName - QWeb template to render modal content
+     * Opens a generic lightbox modal
+     * @param {string} template - QWeb template name
+     * @param {Object} context - rendering context
+     * @param {Object} options - modal options
      */
-    openModal(context, templateName) {
-        if (this.modalEl) return;
+    openLightbox(template, context) {
+        this.modalEl = renderToElement(template, context);
 
-        this.modalEl = renderToElement(templateName, context);
+        this.modalEl.addEventListener("hidden.bs.modal", () => {
+            this.modalEl.classList.add("d-none");
 
-        this.onModalKeydownBound = this.onModalKeydown.bind(this);
-        this.onModalHiddenBound = this.onModalHidden.bind(this);
+            for (const backdropEl of this.modalEl.querySelectorAll(".modal-backdrop")) {
+                backdropEl.remove();
+            }
 
-        this.modalEl.addEventListener("hidden.bs.modal", this.onModalHiddenBound);
+            const body = this.modalEl.querySelector(".modal-body.o_slideshow");
+            this.services["public.interactions"].stopInteractions(body);
+
+            this.modalEl.removeEventListener("keydown", this.onModalKeydownBound);
+            this.modalEl.removeEventListener("click", this.onLightboxClickBound);
+            this.modalEl.remove();
+            this.modalEl = null;
+        });
+
         this.modalEl.addEventListener("shown.bs.modal", () => {
-            this.onModalShown();
+            const body = this.modalEl.querySelector(".modal-body.o_slideshow");
+            this.services["public.interactions"].startInteractions(body);
+            this.modalEl.addEventListener("keydown", this.onModalKeydownBound);
+            this.modalEl.addEventListener("click", this.onLightboxClickBound);
         }, { once: true });
 
         this.insert(this.modalEl, document.body);
 
-        this.modalInstance = new Modal(this.modalEl, { keyboard: true, backdrop: true });
-        this.modalInstance.show();
-    }
-
-    onModalShown() {
-        // Start interactions on modal content, can override in subclasses
-        const container = this.modalEl.querySelector(".modal-body.o_slideshow");
-        if (container) {
-            this.services["public.interactions"].startInteractions(container);
-        }
-        this.modalEl.addEventListener("keydown", this.onModalKeydownBound);
-    }
-
-    onModalHidden() {
-        this.modalEl.classList.add("d-none");
-        for (const backdropEl of this.modalEl.querySelectorAll(".modal-backdrop")) {
-            backdropEl.remove();
-        }
-        const container = this.modalEl.querySelector(".modal-body.o_slideshow");
-        if (container) {
-            this.services["public.interactions"].stopInteractions(container);
-        }
-        this.modalEl.removeEventListener("keydown", this.onModalKeydownBound);
-        this.modalEl.removeEventListener("hidden.bs.modal", this.onModalHiddenBound);
-        this.modalEl.remove();
-        this.modalEl = null;
-        this.modalInstance = null;
+        const modalBS = new Modal(this.modalEl, { keyboard: true, backdrop: true });
+        modalBS.show();
     }
 
     onModalKeydown(ev) {
-        // Base escape handler (stop propagation)
         if (ev.key === "Escape") {
+            // If the user is connected as an editor, prevent the backend header from collapsing.
             ev.stopPropagation();
-            if (this.modalInstance) {
-                this.modalInstance.hide();
-            }
         }
     }
+
+    onLightboxClick() { }
 }
