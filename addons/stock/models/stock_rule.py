@@ -100,9 +100,6 @@ class StockRule(models.Model):
         'Propagation of carrier', default=False,
         help="When ticked, carrier of shipment will be propagated.")
     warehouse_id = fields.Many2one('stock.warehouse', 'Warehouse', check_company=True, index=True)
-    propagate_warehouse_id = fields.Many2one(
-        'stock.warehouse', 'Warehouse to Propagate',
-        help="The warehouse to propagate on the created move/procurement, which can be different of the warehouse this rule is for (e.g for resupplying rules from another warehouse)")
     auto = fields.Selection([
         ('manual', 'Manual Operation'),
         ('transparent', 'Automatic No Step Added')], string='Automatic Move',
@@ -366,7 +363,7 @@ class StockRule(models.Model):
             'origin': origin,
             'picking_type_id': self.picking_type_id.id,
             'procurement_values': self._serialize_procurement_values(values),
-            'route_ids': [(4, route.id) for route in values.get('route_ids', [])],
+            'route_ids': [Command.link(route.id) for route in values.get('route_ids', [])] + [Command.link(self.route_id.id)],
             'never_product_template_attribute_value_ids': values.get('never_product_template_attribute_value_ids'),
             'warehouse_id': self.warehouse_id.id,
             'date': date_scheduled,

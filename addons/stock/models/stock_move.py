@@ -1645,7 +1645,7 @@ Please change the quantity done or the rounding precision in your settings.""",
             dates_info = self.product_id._get_dates_info(self.date, self.location_id, route_ids=self.route_ids)
         warehouse = self.warehouse_id or self.picking_type_id.warehouse_id
         if not self.location_id.warehouse_id:
-            warehouse = self.rule_id.propagate_warehouse_id
+            warehouse = self.env['stock.warehouse']
         move_dest_ids = False
         if self.procure_method == "make_to_order":
             move_dest_ids = self
