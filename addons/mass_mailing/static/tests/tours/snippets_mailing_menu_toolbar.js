@@ -41,7 +41,7 @@ registry.category("web_tour.tours").add('snippets_mailing_menu_toolbar', {
     { // necessary to wait for the cursor to be placed in the first p
       // and to avoid leaving the page before the selection is added
         content: "Wait for template selection event to be over.",
-        trigger: ":iframe .o_editable.note-editable",
+        trigger: ":iframe .odoo-editor-editable .o_editable",
         run: "click",
     },
     {
@@ -69,7 +69,7 @@ registry.category("web_tour.tours").add('snippets_mailing_menu_toolbar', {
     },
     {
         content: "Make sure the toolbar is there",
-        trigger: ".o-snippets-menu .o_we_customize_panel #toolbar",
+        trigger: ".overlay .o-we-toolbar",
     },
     ...stepUtils.discardForm(),
     ],

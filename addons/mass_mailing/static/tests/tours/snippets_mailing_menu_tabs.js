@@ -26,7 +26,7 @@ registry.category("web_tour.tours").add('snippets_mailing_menu_tabs', {
     },
     {
         content: "Verify that the customize panel is not empty.",
-        trigger: ".o_customize_tab:not(:empty)",
+        trigger: ".o_design_tab:not(:empty)",
     },
     {
         content: "Click on the style tab.",
@@ -40,7 +40,7 @@ registry.category("web_tour.tours").add('snippets_mailing_menu_tabs', {
     },
     {
         content: "Verify that the customize panel is not empty.",
-        trigger: ".tab-content .o_design_tab",
+        trigger: ".tab-content .o_design_tab:not(:empty)",
     },
     ...stepUtils.discardForm(),
 ]});

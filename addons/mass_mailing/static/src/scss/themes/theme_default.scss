@@ -63,6 +63,7 @@ div.col:not([align]) {
     > .o_mail_wrapper {
         width: 100%;
         margin: 0 auto;
+        max-width: 1320px; // container max-width for xxl dimensions
 
         &.o_mail_small {
             max-width: 600px;
