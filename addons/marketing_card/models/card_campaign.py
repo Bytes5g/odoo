@@ -255,7 +255,7 @@ class CardCampaign(models.Model):
                 'default_body_arch': self._action_share_get_default_body(),
             },
             'views': [[False, 'form']],
-            'target': 'new',
+            'target': 'current',
         }
 
     def _fetch_or_create_preview_card(self):
