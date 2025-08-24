@@ -6,6 +6,7 @@ import { TranslateWebpageOption } from "./translate_webpage_option";
 import { rpc } from "@web/core/network/rpc";
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { reactive } from "@odoo/owl";
+import { uniqueId } from "@web/core/utils/functions";
 
 export class CustomizeTranslationTabPlugin extends Plugin {
     static id = "customizeTranslationTab";
@@ -38,6 +39,8 @@ export class CustomizeTranslationTabPlugin extends Plugin {
     }
 
     getTranslationOptionBlock(id, name, options) {
+        this.document.body.dataset.name = name;
+
         options.selector = "*";
         return {
             id: id,
@@ -60,97 +63,104 @@ class TranslateToAction extends BuilderAction {
         try {
             translationState.isTranslating = true;
             const language = this.services.website.currentWebsite.metadata.langName;
-            const translationChunks = this.generateTranslationChunks(bodyEl);
-            if (translationChunks.length === 0) {
-                this.showNotification(
-                    _t("No translatable content found in the current webpage."),
-                    _t("Translation Info"),
-                    "info"
-                );
-                return;
-            }
-            const responses = await this.runTranslationChunks(translationChunks, language);
-            const numOfFailedTranslationNodes = this.applyTranslationsToDOM(
-                translationChunks,
-                responses
-            );
-            if (numOfFailedTranslationNodes > 0) {
-                this.showNotification(
-                    `${numOfFailedTranslationNodes}` +
-                        _t("text blocks could not be translated. Please try again."),
-                    _t("Translation Error"),
-                    "danger"
-                );
+            const { translationChunks, translationMap } = this.generateTranslationChunks(bodyEl);
+            if (translationChunks) {
+                const responses = await this.runTranslationChunks(translationChunks, language);
+                const failedNodeCount = this.applyTranslationsToDOM(translationMap, responses);
+                if (failedNodeCount > 0) {
+                    this.showNotification(
+                        _t(
+                            "%s text blocks were skipped during translation. Please try again.",
+                            failedNodeCount
+                        ),
+                        _t("Translation Error"),
+                        "danger"
+                    );
+                }
             }
         } finally {
             translationState.isTranslating = false;
         }
     }
 
-    isSkippableText(text) {
-        const trimmed = text.trim();
+    shouldSkipTranslation(el) {
+        const text = el.textContent.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
         const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const PHONE_REGEX = /^[+\d][\d\s\-().]{6,}$/;
         const URL_REGEX = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(:\d+)?(\/[\w\-./?%&=]*)?(#\S*)?$/i;
         const LETTER_OR_NUMBER_REGEX = /\p{L}|\p{N}/u;
         return (
-            !LETTER_OR_NUMBER_REGEX.test(trimmed) ||
-            EMAIL_REGEX.test(trimmed) ||
-            PHONE_REGEX.test(trimmed) ||
-            URL_REGEX.test(trimmed)
+            !LETTER_OR_NUMBER_REGEX.test(text) ||
+            EMAIL_REGEX.test(text) ||
+            PHONE_REGEX.test(text) ||
+            URL_REGEX.test(text)
         );
     }
 
     /**
      * Collect translatable text nodes in the DOM and group them into chunks.
-     * Each chunk’s combined text length is limited to `limit` chars for API safety.
+     * Each chunk is limited in size to avoid overloading the translation API.
      *
-     * @param {HTMLElement} containerEl - Root element (page body)
-     * @param {number} limit - Max characters per chunk (default 2000)
-     * @return {Array<Array>} List of chunks [{el, id, originalText}]
+     * @param {HTMLElement} containerEl - Root element
+     * @param {number} limit - Max characters per chunk
+     * @return {Object} { List of chunks, Map of original nodes by their IDs }
      */
     generateTranslationChunks(containerEl, limit = 2000) {
         const elements = Array.from(
             containerEl.querySelectorAll("[data-oe-translation-state='to_translate']")
         ).filter(
             (el) =>
+                // TODO: fix `o_frontend_to_backend_buttons` to have no attribute `data-oe-translation-state`
                 !el.closest(".o_not_editable, .o_frontend_to_backend_buttons") &&
+                // For now skip attribute translations, will be handled in follow up task
                 !el.classList.contains("o_translatable_attribute")
         );
+        if (!elements.length) {
+            this.showNotification(
+                _t("No translatable content found in the current webpage."),
+                _t("Translation Info"),
+                "info"
+            );
+            return {};
+        }
+
         const translationChunks = [];
+        const translationMap = new Map();
         let currentChunk = [];
         let currentChunkLength = 0;
         const WRAPPER_TEMPLATE = '<generatedtext id=""></generatedtext>\n';
         const WRAPPER_LENGTH = WRAPPER_TEMPLATE.length;
-        let id = 1;
+
         for (const el of elements) {
             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
             while (walker.nextNode()) {
+                const nodeId = uniqueId("t_");
                 const node = walker.currentNode;
-                const text = node.textContent.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
-                if (!text || this.isSkippableText(text)) {
+                if (this.shouldSkipTranslation(node)) {
                     continue;
                 }
-                const wrappedTextSize = String(id).length + text.length + WRAPPER_LENGTH;
+                const text = node.textContent.trim();
+                const wrappedTextSize = nodeId.length + text.length + WRAPPER_LENGTH;
                 if (currentChunkLength + wrappedTextSize > limit && currentChunk.length) {
                     translationChunks.push(currentChunk);
                     currentChunk = [];
                     currentChunkLength = 0;
                 }
-                currentChunk.push({ el: node, id: id++, originalText: text });
+                currentChunk.push({ el: node, id: nodeId, originalText: text });
+                translationMap.set(nodeId, node);
                 currentChunkLength += wrappedTextSize;
             }
         }
         if (currentChunk.length) {
             translationChunks.push(currentChunk);
         }
-        return translationChunks;
+        return { translationChunks, translationMap };
     }
 
     /**
-     * Translate each chunk by sending RPC requests with limited concurrency.
+     * Translate each chunk with limited concurrency.
      *
-     * @param {Array} translationChunks - List of chunks
+     * @param {Array} translationChunks - List of chunks to translate
      * @param {string} language - Target language code
      * @return {Promise<Array>} Server responses for each chunk
      */
@@ -166,7 +176,7 @@ class TranslateToAction extends BuilderAction {
         };
         const tasks = translationChunks.map((chunk) => async () => {
             const prompt = chunk
-                .map((t) => `<generatedtext id="${t.id}">${t.originalText}</generatedtext>`)
+                .map((c) => `<generatedtext id="${c.id}">${c.originalText}</generatedtext>`)
                 .join("\n");
             const conversation = [
                 systemMessage,
@@ -181,6 +191,7 @@ class TranslateToAction extends BuilderAction {
                 { silent: true }
             );
         });
+
         const concurrencyLimit = 5;
         const allResults = [];
         const executing = new Set();
@@ -197,20 +208,14 @@ class TranslateToAction extends BuilderAction {
 
     /**
      * Parse translation responses and update DOM nodes in-place.
-     * If any block fails, marks entire operation as failed.
+     * return the failed translation nodes count.
      *
-     * @param {Array} translationChunks - Original chunks
+     * @param {Map<string, Object} translationMap - Original Nodes mapped by their IDs
      * @param {Array} responses - Translated text responses
-     * @return {boolean} True if successful, False if errors
+     * @return {Number} Count of failed translation nodes
      */
-    applyTranslationsToDOM(translationChunks, responses) {
-        const translationMap = new Map();
+    applyTranslationsToDOM(translationMap, responses) {
         let numOfFailedTranslationNodes = 0;
-        for (const chunk of translationChunks) {
-            for (const task of chunk) {
-                translationMap.set(task.id.toString(), task.el);
-            }
-        }
         const parser = new DOMParser();
         for (const response of responses) {
             const doc = parser.parseFromString(response, "text/html");
@@ -219,7 +224,7 @@ class TranslateToAction extends BuilderAction {
                 const id = genText.getAttribute("id");
                 const translated = genText.textContent || "";
                 const node = translationMap.get(id);
-                if (!node || !translated.trim()) {
+                if (node && !translated.trim()) {
                     numOfFailedTranslationNodes++;
                     continue;
                 }
