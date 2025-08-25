@@ -175,7 +175,8 @@ class PeppolRegistration(models.TransientModel):
             self.is_branch_company,
             self.active_parent_company,
             not self.use_parent_connection,
-            f"{self.peppol_eas}:{self.peppol_endpoint}" == f"{self.active_parent_company.peppol_eas}:{self.active_parent_company.peppol_endpoint}",
+            self.peppol_eas == self.active_parent_company.peppol_eas,
+            self.peppol_endpoint == self.active_parent_company.peppol_endpoint,
         ))
 
     def _ensure_mandatory_fields(self):
@@ -238,10 +239,6 @@ class PeppolRegistration(models.TransientModel):
                 'account_peppol_contact_email': self.contact_email,
                 'account_peppol_phone_number': self.phone_number,
             })
-        #     return self._action_send_notification(
-        #         title=None,
-        #         message=_("You can now send electronic invoices via Peppol on behalf of %s.", self.selected_company_id.name),
-        #     )
 
         if not self.is_branch_company and self.account_peppol_proxy_state in ('smp_registration', 'receiver', 'rejected'):
             raise UserError(
@@ -283,9 +280,6 @@ class PeppolRegistration(models.TransientModel):
             },
         }
         state = self.env.company.account_peppol_proxy_state
-
-        if state == 'not_registered':
-            from rich.pretty import pprint; pprint(locals()); import ipdb; ipdb.set_trace()
 
         if state == 'sender':
             # if user asked to register as a receiver, state would've been 'smp_registration'
