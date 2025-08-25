@@ -133,10 +133,10 @@ export class DiscussSidebarChannel extends Component {
 
     get itemNameAttClass() {
         return {
-            "o-unread fw-bolder":
+            "o-unread fw-bold":
                 this.thread.selfMember?.message_unread_counter > 0 &&
                 !this.thread.selfMember?.mute_until_dt,
-            "text-muted":
+            "opacity-75 opacity-100-hover":
                 this.thread.selfMember?.message_unread_counter === 0 ||
                 this.thread.selfMember?.mute_until_dt,
         };
