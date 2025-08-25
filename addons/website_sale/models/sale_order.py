@@ -302,7 +302,15 @@ class SaleOrder(models.Model):
             delivery_method = self._get_preferred_delivery_method(delivery_methods)
             self._set_delivery_method(delivery_method)
 
-    def _cart_add(self, product_id: int, quantity: float = 1.0, *, uom_id: int | None = None, **kwargs) -> dict:
+    def _cart_add(
+        self,
+        product_id: int,
+        quantity: float = 1.0,
+        *,
+        uom_id: int | None = None,
+        combo_item_products: list | None = None,
+        **kwargs,
+    ) -> dict:
         """Add quantity of the given product to the current sales order.
 
         :param product_id: product id, as a `product.product` id.
@@ -328,6 +336,7 @@ class SaleOrder(models.Model):
             product_id,
             quantity,
             uom_id=uom_id,
+            combo_item_products=combo_item_products,
             **kwargs,
         )
 
