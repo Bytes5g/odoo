@@ -2,32 +2,54 @@
 // The goal of this file is to contain CSS hacks related to allowing
 // section and note on sale order and invoice.
 
-table.o_section_and_note_list_view tr.o_data_row {
+table.o_section_and_note_list_view tr {
     &.o_is_line_note {
         font-style: italic;
     }
-    &.o_is_line_section {
-        font-weight: bold;
-        background-color: #DDDDDD;
-        --table-bg: var(--300);
-    }
-    &.o_is_line_subsection {
-        --table-bg: var(--200);
-    }
+
     &.o_is_line_section, &.o_is_line_subsection {
-        border-top: 1px solid #BBB;
-        border-bottom: 1px solid #BBB;
+        --table-bg: #{$o-view-background-color};
+
         .o_list_section_options {
             width: 1px;  // to prevent the column to expand
-            button {
-                padding: 0px;
-                background: none;
-                border-style: none;
-                display: table-cell;
-                cursor: pointer;
+        }
+
+        .o_handle_cell .o_field_handle {
+            transition: all 0.1s ease-in-out;
+        }
+
+        &:where(:not(:hover)) .o_handle_cell .o_field_handle {
+            opacity: 0;
+        }
+
+        td {
+            box-shadow: none;
+        }
+
+        td[name="price_subtotal"] {
+            color: $text-muted;
+        }
+    }
+
+    &.o_is_line_section {
+        td {
+            padding-top: $table-cell-padding-y-sm * 2 !important;
+        }
+
+        &:where(:not(.o_selected_row)) {
+            div:has(> div.o_field_product_label_section_and_note_cell) {
+                transition: all 0.1s ease-in-out;
+                position: absolute;
+            }
+
+            &:where(:not(:hover)) {
+                div:has(> div.o_field_product_label_section_and_note_cell) {
+                    transform: translateX(calc((var(--body-font-size) + #{$table-cell-padding-x-sm}) * -1));
+                }
             }
         }
     }
+
     &.o_is_line_note,
     &.o_is_line_section,
     &.o_is_line_subsection {
