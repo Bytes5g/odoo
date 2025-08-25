@@ -224,7 +224,7 @@ class StockRule(models.Model):
     def _update_purchase_order_line(self, product_id, product_qty, product_uom, company_id, values, line):
         procurement_uom_po_qty = product_uom._compute_quantity(product_qty, line.product_uom_id, rounding_method='HALF-UP')
         seller = product_id.with_company(company_id)._select_seller(
-            partner_id=line.selected_seller_id,
+            partner_id=line.selected_seller_id.partner_id or line.partner_id,
             quantity=line.product_qty + procurement_uom_po_qty,
             date=line.order_id.date_order and line.order_id.date_order.date(),
             uom_id=line.product_uom_id,
@@ -319,9 +319,6 @@ class StockRule(models.Model):
         if self.location_dest_id.usage == "supplier":
             res['purchase_line_id'], res['partner_id'] = move_to_copy._get_purchase_line_and_partner_from_chain()
         return res
-
-    def _get_partner_id(self, values, rule):
-        return values.get("supplierinfo_name") or (values.get("force_uom") and values.get("group_id") and values.get("group_id").partner_id)
 
     def _resolve_order_supplier_and_partner(self, company_id, procurement):
         supplier, procurement_partner = False, False
