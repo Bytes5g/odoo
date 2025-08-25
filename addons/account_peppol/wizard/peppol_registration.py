@@ -119,8 +119,6 @@ class PeppolRegistration(models.TransientModel):
                 wizard.selected_company_id = wizard.active_parent_company
             else:
                 wizard.selected_company_id = self.env.company
-            print('selected')
-            print(wizard.selected_company_id.name)
 
     @api.depends('selected_company_id.account_edi_proxy_client_ids')
     def _compute_edi_user_id(self):

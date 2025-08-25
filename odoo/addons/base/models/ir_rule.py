@@ -264,7 +264,6 @@ class IrRule(models.Model):
         exception = AccessError(msg)
         if context:
             exception.context = context
-        raise
         return exception
 
 

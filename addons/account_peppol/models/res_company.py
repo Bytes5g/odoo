@@ -105,9 +105,12 @@ class ResCompany(models.Model):
         :return: res.company record: containing single company if found, empty if not.
         """
         self.ensure_one()
-        return self.sudo().parent_ids.filtered(
-            lambda c: c.sudo().account_peppol_proxy_state not in ('not_registered', 'rejected') and c != self
-        )[-1:]
+
+        for parent_company in self.sudo().parent_ids[::-1][1:]:  # loop through parent companies starting from the closest parent
+            if parent_company.sudo().account_peppol_proxy_state not in ('not_registered', 'rejected'):
+                return parent_company
+
+        return self.env['res.company']
 
     def _have_unauthorized_peppol_parent_company(self):
         """
