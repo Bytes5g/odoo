@@ -498,7 +498,10 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
                 'name': 'BE Spoiled Kid',
                 'country_id': self.env.ref('base.be').id,
                 'parent_id': self.env.company.id,
+                'peppol_eas': '0208',
+                'peppol_endpoint': '0477472701',
                 'peppol_parent_company_id': self.env.company.id,
+                'account_peppol_proxy_state': 'receiver',
             },
             {
                 'name': 'BE Independent Kid',
@@ -511,14 +514,26 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         ])
         self.cr.precommit.run()  # load the COA
         self.valid_partner.button_account_peppol_check_partner_endpoint()
-        self.env['account_edi_proxy_client.user'].with_company(branch_independent).create([{
-            'id_client': ID_CLIENT.replace('x', 'q'),
-            'proxy_type': 'peppol',
-            'edi_mode': 'test',
-            'edi_identification': self.env['account_edi_proxy_client.user']._get_proxy_identification(branch_independent, 'peppol'),
-            'private_key_id': self.private_key.id,
-            'refresh_token': FAKE_UUID[1],
-        }])
+        self.env['account_edi_proxy_client.user'].create([
+            {
+                'company_id': branch_spoiled.id,
+                'id_client': ID_CLIENT.replace('x', 'a'),
+                'proxy_type': 'peppol',
+                'edi_mode': 'test',
+                'edi_identification': self.env['account_edi_proxy_client.user']._get_proxy_identification(branch_spoiled, 'peppol'),
+                'private_key_id': self.private_key.id,
+                'refresh_token': FAKE_UUID[1],
+            },
+            {
+                'company_id': branch_independent.id,
+                'id_client': ID_CLIENT.replace('x', 'b'),
+                'proxy_type': 'peppol',
+                'edi_mode': 'test',
+                'edi_identification': self.env['account_edi_proxy_client.user']._get_proxy_identification(branch_independent, 'peppol'),
+                'private_key_id': self.private_key.id,
+                'refresh_token': FAKE_UUID[1],
+            }
+        ])
 
         # Branch uses parent's active peppol connection
         spoiled_move = self.create_move(self.valid_partner, company=branch_spoiled)

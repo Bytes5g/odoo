@@ -115,7 +115,7 @@ class PeppolRegistration(models.TransientModel):
     @api.depends('selected_company_id.account_edi_proxy_client_ids')
     def _compute_edi_user_id(self):
         for wizard in self:
-            wizard.edi_user_id = wizard.selected_company_id.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
+            wizard.edi_user_id = wizard.env.company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
 
     @api.depends('selected_company_id', 'peppol_eas', 'peppol_endpoint', 'smp_registration', 'peppol_external_provider', 'use_parent_connection')
     def _compute_peppol_warnings(self):
@@ -283,6 +283,9 @@ class PeppolRegistration(models.TransientModel):
             },
         }
         state = self.env.company.account_peppol_proxy_state
+
+        if state == 'not_registered':
+            from rich.pretty import pprint; pprint(locals()); import ipdb; ipdb.set_trace()
 
         if state == 'sender':
             # if user asked to register as a receiver, state would've been 'smp_registration'
