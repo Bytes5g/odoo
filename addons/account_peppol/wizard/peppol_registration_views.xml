@@ -22,7 +22,7 @@
                         </p>
 
                         <div class="mb-3" invisible="not is_branch_company">
-                            <field name="use_parent_connection_selection" widget="radio" readonly="not active_parent_company"/>
+                            <field name="use_parent_connection_selection" widget="radio" readonly="not can_use_parent_connection"/>
                         </div>
 
                         <group col="1">

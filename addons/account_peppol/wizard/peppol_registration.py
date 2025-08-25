@@ -14,6 +14,11 @@ class PeppolRegistration(models.TransientModel):
     _name = 'peppol.registration'
     _description = "Peppol Registration"
 
+    company_id = fields.Many2one(
+        comodel_name='res.company',
+        required=True,
+        default=lambda self: self.env.company,
+    )
     is_branch_company = fields.Boolean(
         default=lambda self: bool(self.env.company.parent_id),
     )
@@ -32,6 +37,9 @@ class PeppolRegistration(models.TransientModel):
             if ((parent_company := self.env.company._get_active_peppol_parent_company())
                 and parent_company in self.env.user.company_ids)
             else 'use_self',
+    )
+    can_use_parent_connection = fields.Boolean(
+        default=lambda self: self.env.company._get_active_peppol_parent_company() in self.env.user.company_ids,
     )
     use_parent_connection = fields.Boolean(compute='_compute_use_parent_connection')
     selected_company_id = fields.Many2one(
@@ -111,11 +119,13 @@ class PeppolRegistration(models.TransientModel):
                 wizard.selected_company_id = wizard.active_parent_company
             else:
                 wizard.selected_company_id = self.env.company
+            print('selected')
+            print(wizard.selected_company_id.name)
 
     @api.depends('selected_company_id.account_edi_proxy_client_ids')
     def _compute_edi_user_id(self):
         for wizard in self:
-            wizard.edi_user_id = wizard.env.company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
+            wizard.edi_user_id = wizard.company_id.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')[:1]
 
     @api.depends('selected_company_id', 'peppol_eas', 'peppol_endpoint', 'smp_registration', 'peppol_external_provider', 'use_parent_connection')
     def _compute_peppol_warnings(self):
@@ -150,7 +160,7 @@ class PeppolRegistration(models.TransientModel):
     @api.depends('selected_company_id', 'edi_user_id', 'peppol_eas')
     def _compute_edi_mode(self):
         for wizard in self:
-            wizard.edi_mode = wizard.selected_company_id._get_peppol_edi_mode(temporary_eas=wizard.peppol_eas)
+            wizard.edi_mode = wizard.company_id._get_peppol_edi_mode(temporary_eas=wizard.peppol_eas)
 
     @api.depends('selected_company_id', 'peppol_eas', 'peppol_endpoint')
     def _compute_smp_registration_external_provider(self):
@@ -159,7 +169,7 @@ class PeppolRegistration(models.TransientModel):
             external_provider = None
             if wizard.peppol_eas and wizard.peppol_endpoint:
                 edi_identification = f'{wizard.peppol_eas}:{wizard.peppol_endpoint}'
-                peppol_info = wizard.selected_company_id._get_company_info_on_peppol(edi_identification)
+                peppol_info = wizard.company_id._get_company_info_on_peppol(edi_identification)
                 is_company_on_peppol = peppol_info['is_on_peppol']
                 external_provider = peppol_info['external_provider']
             wizard.smp_registration = not is_company_on_peppol  # Register on smp if not on Peppol

@@ -105,7 +105,7 @@ class ResCompany(models.Model):
         :return: res.company record: containing single company if found, empty if not.
         """
         self.ensure_one()
-        return self.parent_ids.filtered(
+        return self.sudo().parent_ids.filtered(
             lambda c: c.sudo().account_peppol_proxy_state not in ('not_registered', 'rejected') and c != self
         )[-1:]
 
