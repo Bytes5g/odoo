@@ -196,6 +196,16 @@ class TestEdiFacturaeXmls(AccountTestInvoicingCommon):
             with self.assertRaises(UserError):
                 wizard.action_send_and_print()
 
+    def test_missing_nif_raise_user_error(self):
+        self.partner_a.invoice_edi_format = False
+        self.company.vat = False
+        self.company.l10n_es_edi_verifactu_required = True
+        invoice = self.create_invoice(partner_id=self.partner_a.id, move_type='out_invoice', invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': [self.tax.id]}])
+        invoice.action_post()
+        wizard = self.create_send_and_print(invoice, extra_edis=['es_verifactu'])
+        with self.assertRaises(UserError):
+            wizard.action_send_and_print()
+
     def test_no_certificate_facturae_not_selected(self):
         self.certificate.unlink()
         invoice = self.create_invoice(partner_id=self.partner_a.id, move_type='out_invoice', invoice_line_ids=[{'price_unit': 100.0, 'tax_ids': [self.tax.id]}])
