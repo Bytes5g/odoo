@@ -330,6 +330,9 @@ class PurchaseOrderLine(models.Model):
         if line_description and product_id.name != line_description:
             res['name'] = (res['name'] + '\n' + line_description).strip()
         res['date_planned'] = values.get('date_planned')
+        if po.partner_id.group_rfq == 'week':
+            delta_days = (int(po.partner_id.group_on) - res['date_planned'].isoweekday())
+            res['date_planned'] = fields.Datetime.to_datetime(res['date_planned']) + fields.Datetime.timedelta(days=delta_days)
         res['move_dest_ids'] = [(4, x.id) for x in values.get('move_dest_ids', [])]
         res['location_final_id'] = location_dest_id.id
         res['orderpoint_id'] = values.get('orderpoint_id', False) and values.get('orderpoint_id').id

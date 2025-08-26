@@ -346,10 +346,20 @@ class StockRule(models.Model):
             ('user_id', '=', partner.buyer_id.id),
             ('currency_id', '=', currency.id),
         )
-        if values.get('reference_ids'):
-            domain += (('reference_ids', 'in', tuple(values['reference_ids'].ids)),)
-        else:
-            domain += (('reference_ids', '=', False),)
+        if partner.group_rfq == 'never':
+            if values.get('reference_ids'):
+                domain += (('reference_ids', 'in', tuple(values['reference_ids'].ids)),)
+            else:
+                domain += (('reference_ids', '=', False),)
+        date_planned = fields.Datetime.from_string(values['date_planned']) - relativedelta(days=int(values['supplier'].delay))
+        if partner.group_rfq == 'day':
+            start_dt = datetime.combine(date_planned, datetime.min.time())
+            end_dt = datetime.combine(date_planned, datetime.max.time())
+            domain += (('date_planned', '>=', start_dt), ('date_planned', '<=', end_dt))
+        if partner.group_rfq == 'week':
+            start_dt = datetime.combine(date_planned - relativedelta(days=date_planned.weekday()), datetime.min.time())
+            end_dt = datetime.combine(date_planned + relativedelta(days=6 - date_planned.weekday()), datetime.max.time())
+            domain += (('date_planned', '>=', start_dt), ('date_planned', '<=', end_dt))
         return domain
 
     def _push_prepare_move_copy_values(self, move_to_copy, new_date):
