@@ -18,31 +18,14 @@ class SaleOrder(models.Model):
             if not order.warehouse_id:
                 order.warehouse_id = self.env.user._get_default_warehouse_id()
 
-    def _verify_updated_quantity(
-        self,
-        order_line,
-        product_id,
-        new_qty,
-        uom_id,
-        *,
-        aggregate_warning=False,
-        combo_item_products=None,
-        **kwargs,
-    ):
+    def _verify_updated_quantity(self, order_line, product_id, new_qty, uom_id, **kwargs):
         self.ensure_one()
         product = self.env['product.product'].browse(product_id)
-        products_to_consider = [product] if product.type != 'combo' else self.env['product.product'].browse(
-            [item['product_id'] for item in (combo_item_products or [])],
-        )
-        if any(
-            product_to_consider.is_storable
-            and not product_to_consider.allow_out_of_stock_order
-            for product_to_consider in products_to_consider
-        ):
+        if product.is_storable and not product.allow_out_of_stock_order:
             uom = self.env['uom.uom'].browse(uom_id)
             product_uom = product.uom_id
 
-            product_qty_in_cart, available_qty = self._get_effective_cart_and_free_qty(products_to_consider, product.type == 'combo')
+            product_qty_in_cart, available_qty = self._get_cart_and_free_qty(product)
 
             # Convert cart and available quantities to the requested uom
             product_qty_in_cart = product_uom._compute_quantity(product_qty_in_cart, uom)
@@ -54,71 +37,28 @@ class SaleOrder(models.Model):
             if available_qty < total_cart_qty:
                 allowed_line_qty = available_qty - (product_qty_in_cart - old_qty)
                 if allowed_line_qty > 0:
-                    desired_qty = total_cart_qty if product.type != 'combo' else new_qty
                     if order_line:
-                        order_line._set_shop_warning_stock(desired_qty, available_qty)
-                        returned_warning = order_line.shop_warning
+                        warning = order_line._set_shop_warning_stock(
+                            total_cart_qty, available_qty, save=False,
+                        )
                     else:
-                        returned_warning = self.env._(
-                            "You ask for %(desired_qty)s %(product)s but only %(available_qty)s"
+                        warning = self.env._(
+                            "You ask for %(desired_qty)s products but only %(available_qty)s is"
                             " available.",
-                            desired_qty=desired_qty,
-                            product=product.name,
-                            available_qty=self._format_qty(allowed_line_qty),
+                            desired_qty=total_cart_qty, available_qty=available_qty
                         )
                 elif order_line:
                     # Line will be deleted
-                    self._append_shop_warning(
-                        self.env._(
-                            "Some products became unavailable and your cart has been updated. We're"
-                            " sorry for the inconvenience.",
-                        ),
-                        aggregate_warning=aggregate_warning,
+                    warning = self.env._(
+                        "Some products became unavailable and your cart has been updated. We're"
+                        " sorry for the inconvenience."
                     )
-                    returned_warning = self.shop_warning
                 else:
-                    self._append_shop_warning(
-                        self.env._(
-                            "%(product)s has not been added to your cart since it is not available.",
-                            product=product.name,
-                        ),
-                        aggregate_warning=aggregate_warning,
+                    warning = self.env._(
+                        "The item has not been added to your cart since it is not available."
                     )
-                    returned_warning = self.shop_warning
-                return allowed_line_qty, returned_warning
+                return allowed_line_qty, warning
         return super()._verify_updated_quantity(order_line, product_id, new_qty, uom_id, **kwargs)
-
-    def _get_effective_cart_and_free_qty(self, products_to_consider, is_combo):
-        """
-        Return (cart_qty, free_qty) for a product or combo.
-
-        - Non-combo: use the single product directly.
-        - Combo: from qualifying items from combo items, return the pair that
-          restricts availability.
-
-        :param list products_to_consider: Recordset of products to check.
-        :param boolean is_combo: True if combo handling is required.
-        :return: a tuple (cart_qty, free_qty) representing effective quantities.
-        :rtype: tuple(int, int)
-        """
-        self.ensure_one()
-        if is_combo:
-            return min(
-                (
-                    self._get_cart_and_free_qty(product)
-                    for product in products_to_consider.filtered(
-                        lambda p: p.is_storable and not p.allow_out_of_stock_order,
-                    )
-                ),
-                key=lambda quantities: quantities[1] - quantities[0],
-            )
-        return self._get_cart_and_free_qty(products_to_consider[0])
-
-    def _append_shop_warning(self, message, aggregate_warning):
-        if not aggregate_warning or not self.shop_warning:
-            self.shop_warning = message
-        else:
-            self.shop_warning = f"{self.shop_warning}\n{message}"
 
     def _format_qty(self, qty):
         """Format qty as int if it has no decimals, else keep decimals."""
