@@ -4,6 +4,7 @@ import {
     clickOnText,
     insertSnippet,
     goBackToBlocks,
+    goToTheme,
     registerThemeHomepageTour,
 } from "@website/js/tours/tour_utils";
 
@@ -64,4 +65,5 @@ registerThemeHomepageTour("homepage", () => [
     ...insertSnippet(snippets[5]),
     ...insertSnippet(snippets[6]),
     ...insertSnippet(snippets[7]),
+    ...goToTheme(),
 ]);
