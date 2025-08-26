@@ -11,11 +11,15 @@
     </template>
 
     <template id="report_saleorder_document_brazil" inherit_id="sale.report_saleorder_document" primary="True">
-        <th name="th_taxes" position="replace"/>
-        <td name="td_taxes" position="replace"/>
-        <t t-set="current_subtotal" t-value="current_subtotal + line.price_subtotal" position="attributes">
-            <attribute name="t-value">current_subtotal + line.price_total</attribute>
+        <t t-set="display_taxes" position="attributes">
+            <attribute name="t-value">false</attribute>
         </t>
+        <span name="price_subtotal_section" position="attributes">
+            <attribute name="t-out">line._get_section_totals('price_total')</attribute>
+        </span>
+        <span name="price_subtotal_section_grouped" position="attributes">
+            <attribute name="t-out">section_line['price_total']</attribute>
+        </span>
         <span t-field="line.price_subtotal" position="attributes">
             <attribute name="t-field">line.price_total</attribute>
         </span>
