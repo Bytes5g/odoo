@@ -172,6 +172,16 @@
                     </record>
                 </field>
             </record>
+            <record id="tax_report_base_triangular_eu" model="account.report.line">
+                <field name="name">VAT Triangulation</field>
+                <field name="expression_ids">
+                    <record id="tax_report_base_triangular_eu_tag" model="account.report.expression">
+                        <field name="label">balance</field>
+                        <field name="engine">tax_tags</field>
+                        <field name="formula">fi_triangular</field>
+                    </record>
+                </field>
+            </record>
             <record id="tax_report_base_purchase_goods_eu" model="account.report.line">
                 <field name="name">Purchases of goods from other EU countries</field>
                 <field name="expression_ids">
