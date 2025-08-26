@@ -9,10 +9,35 @@ import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { useService } from "@web/core/utils/hooks";
 import { makeAwaitable, ask } from "@point_of_sale/app/utils/make_awaitable_dialog";
 
+// Opens a selection popup to choose an employee (e.g., cashier). This method is overridden in the `pos_planning` module to support
+// shift-based employee filtering using planning data.
+export class employeeSelector {
+    constructor() {
+        this.dialog = useService("dialog");
+    }
+
+    prepareList(employees) {
+        return employees.map((employee) => ({
+            id: employee.id,
+            item: employee,
+            label: employee.name,
+            isSelected: false,
+        }));
+    }
+
+    async showEmployeeSelectionPopup(pin, allEmployees) {
+        return await makeAwaitable(this.dialog, SelectionPopup, {
+            title: _t("Change Cashier"),
+            list: this.prepareList(allEmployees),
+        });
+    }
+}
+
 export function useCashierSelector({ exclusive, onScan } = { onScan: () => {}, exclusive: false }) {
     const pos = usePos();
     const dialog = useService("dialog");
     const notification = useService("notification");
+    const selector = new employeeSelector();
     useBarcodeReader(
         {
             async cashier(code) {
@@ -65,14 +90,6 @@ export function useCashierSelector({ exclusive, onScan } = { onScan: () => {}, e
             return;
         }
 
-        const prepareList = (employees) =>
-            employees.map((employee) => ({
-                id: employee.id,
-                item: employee,
-                label: employee.name,
-                isSelected: false,
-            }));
-
         const wrongPinNotification = () => {
             notification.add(_t("PIN not found"), {
                 type: "warning",
@@ -100,10 +117,7 @@ export function useCashierSelector({ exclusive, onScan } = { onScan: () => {}, e
         }
 
         if (pinMatchEmployees.length > 1 || list) {
-            employee = await makeAwaitable(dialog, SelectionPopup, {
-                title: _t("Change Cashier"),
-                list: prepareList(allEmployees),
-            });
+            employee = await selector.showEmployeeSelectionPopup(pin, allEmployees);
 
             if (!employee) {
                 return;
