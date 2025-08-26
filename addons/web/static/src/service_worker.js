@@ -6,6 +6,8 @@ const homepageURL = "/odoo";
 const offLineURL = `${homepageURL}/offline`;
 
 let sessionInfo = null;
+let sessionInfoParsed = null;
+let canvasFingerprint = null;
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -44,6 +46,25 @@ const storeDataOnCache = async (url, response) => {
     const htmlBody = await getTextFromResponse(response);
     // store on ram, the session info
     sessionInfo = extractSessionInfo(htmlBody);
+    sessionInfoParsed = JSON.parse(sessionInfo) || {}
+    // Generate Canvas Fingerprint
+    const canvas = new OffscreenCanvas(200, 200);
+    const context = canvas.getContext("2d");
+    context.textBaseline = "top";
+    context.font = "14px 'Arial'";
+    context.textBaseline = "alphabetic";
+    context.fillStyle = "#f60";
+    context.fillRect(125,1,62,20);
+    context.fillStyle = "#069";
+    context.fillText(sessionInfoParsed['db'], 2, 15);
+
+    const dataUrl = canvas.convertToBlob ? await canvas.convertToBlob() : null;
+    const buffer = dataUrl ? await dataUrl.arrayBuffer() : new TextEncoder().encode(canvas.toDataURL());
+
+    const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    canvasFingerprint = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+
     const cache = await caches.open(cacheName);
     return cache.put(
         url.endsWith(offLineURL) ? url : homepageURL,
@@ -115,6 +136,16 @@ const serveShareTarget = (event) => {
 };
 
 self.addEventListener("fetch", (event) => {
+    if (event.request.method === "POST" && sessionInfoParsed['is_internal_user']) {
+        event.respondWith(
+            (async () => {
+                const newHeaders = new Headers(event.request.headers);
+                newHeaders.set('X-Fingerprint', canvasFingerprint);
+                const modifiedRequest = new Request(event.request, { headers: newHeaders });
+                return fetch(modifiedRequest);
+            })()
+        );
+    }
     if (
         event.request.method === "POST" &&
         new URL(event.request.url).searchParams.has("share_target")
