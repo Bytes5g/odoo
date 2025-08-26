@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="website.WhatsappOption">
+    <BuilderRow label.translate="Name">
+        <BuilderTextInput action="'ProfileName'" default="'Jane Doe'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Description">
+        <BuilderTextInput action="'ProfileDescription'" default="'Online'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Contact Number">
+        <BuilderTextInput action="'WhatsappNumber'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Default Message">
+        <BuilderTextInput action="'DefaultMessage'" default="'Hi there, how can I help you?'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Layout">
+        <BuilderSelect applyTo="'.fa'">
+            <BuilderSelectItem classAction="'rounded shadow-sm'">Square</BuilderSelectItem>
+            <BuilderSelectItem classAction="'rounded-empty-circle shadow-sm'">Circle</BuilderSelectItem>
+            <BuilderSelectItem classAction="'rounded-circle shadow-sm'">Disk</BuilderSelectItem>
+            <BuilderSelectItem classAction="'fa-stack'">None</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+
+    <BuilderRow label.translate="Size">
+        <BuilderSelect applyTo="'.fa'">
+            <BuilderSelectItem classAction="''">Small</BuilderSelectItem>
+            <BuilderSelectItem classAction="'fa-2x'">Medium</BuilderSelectItem>
+            <BuilderSelectItem classAction="'fa-3x'">Big</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+
+    <BuilderRow label.translate="Color">
+        <BuilderCheckbox applyTo="'.s_whatsapp_container'" classAction="'no_icon_color'" inverseAction="true"/>
+    </BuilderRow>
+</t>
+
+</templates>
