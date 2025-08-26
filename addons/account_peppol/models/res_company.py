@@ -75,6 +75,10 @@ class ResCompany(models.Model):
         ],
         string='PEPPOL status', required=True, default='not_registered',
     )
+    account_peppol_edi_user = fields.Many2one(
+        comodel_name='account_edi_proxy_client.user',
+        compute='_compute_account_peppol_edi_user',
+    )
     peppol_eas = fields.Selection(related='partner_id.peppol_eas', readonly=False)
     peppol_endpoint = fields.Char(related='partner_id.peppol_endpoint', readonly=False)
     peppol_purchase_journal_id = fields.Many2one(
@@ -88,10 +92,34 @@ class ResCompany(models.Model):
     )
     peppol_external_provider = fields.Char(tracking=True)
     peppol_can_send = fields.Boolean(compute='_compute_peppol_can_send')
+    peppol_parent_company_id = fields.Many2one(comodel_name='res.company')
 
     # -------------------------------------------------------------------------
     # HELPER METHODS
     # -------------------------------------------------------------------------
+
+    def _get_active_peppol_parent_company(self):
+        """
+        Gets the closest parent company (relative from the current)
+        that has an active peppol connection.
+        :return: res.company record: containing single company if found, empty if not.
+        """
+        self.ensure_one()
+
+        for parent_company in self.sudo().parent_ids[::-1][1:]:  # loop through parent companies starting from the closest parent
+            if parent_company.sudo().account_peppol_proxy_state not in ('not_registered', 'rejected'):
+                return parent_company
+
+        return self.env['res.company']
+
+    def _have_unauthorized_peppol_parent_company(self):
+        """
+        Returns True if the company is using the active peppol connection of the parent company
+        but the user does not have access to that parent company.
+        """
+        self.ensure_one()
+        parent_company = self.peppol_parent_company_id
+        return parent_company and parent_company not in self.env.user.company_ids
 
     @api.model
     def _check_phonenumbers_import(self):
@@ -154,9 +182,25 @@ class ResCompany(models.Model):
             if company.peppol_purchase_journal_id and company.peppol_purchase_journal_id.type != 'purchase':
                 raise ValidationError(_("A purchase journal must be used to receive Peppol documents."))
 
+    @api.constrains('peppol_parent_company_id')
+    def _check_peppol_parent_company_id(self):
+        for company in self:
+            if company.peppol_parent_company_id and any((
+                company.peppol_parent_company_id == company,
+                company.peppol_parent_company_id not in company.parent_ids,
+                company.peppol_parent_company_id.sudo().account_peppol_proxy_state in ('not_registered', 'rejected'),
+            )):
+                raise ValidationError(_("The parent peppol company must be within the branch family tree "
+                                        "and have an active peppol connection."))
+
     # -------------------------------------------------------------------------
     # COMPUTE METHODS
     # -------------------------------------------------------------------------
+
+    @api.depends('account_edi_proxy_client_ids')
+    def _compute_account_peppol_edi_user(self):
+        for company in self:
+            company.account_peppol_edi_user = company.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'peppol')
 
     @api.depends('account_peppol_proxy_state')
     def _compute_peppol_purchase_journal_id(self):
