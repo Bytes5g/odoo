@@ -62,7 +62,12 @@ export class ImagePostProcessPlugin extends Plugin {
             aspectRatio,
             quality,
         } = data;
-
+        // Remove previously applied shape classes (if any)
+        if (!newDataset.className && img.dataset.className) {
+            const oldClasses = img.dataset.className.split(/\s+/).filter(Boolean);
+            img.classList.remove(...oldClasses);
+            delete img.dataset.className;
+        }
         const { postProcessCroppedCanvas, perspective, getHeight } = processContext;
 
         // loadImage may have ended up loading a different src (see: LOAD_IMAGE_404)

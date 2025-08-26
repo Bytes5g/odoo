@@ -150,8 +150,12 @@ export class ImageShapeOptionPlugin extends Plugin {
         };
     }
     async processImagePost(b64url, handlerDataset, processContext) {
-        const { svg, svgAspectRatio, svgWidth } = processContext;
+        const { svg, svgAspectRatio, svgWidth, newDataset } = processContext;
         if (!svg) {
+            return;
+        }
+        // If classname is present bypass the svg conversion.
+        if (newDataset.className) {
             return;
         }
         svg.querySelectorAll("image").forEach((image) => {
@@ -362,15 +366,31 @@ export class ImageShapeOptionPlugin extends Plugin {
 export class SetImageShapeAction extends BuilderAction {
     static id = "setImageShape";
     static dependencies = ["imageShapeOption"];
-    async load({ editingElement: img, value: shapeId }) {
-        const params = { shape: shapeId };
+    async load({ editingElement: img, value: shapeId, params: { className } }) {
+        const params = { shape: shapeId, className: className || "" };
         // todo nby: re-read the old option method `setImgShape` and be sure all the logic is in there
         return this.dependencies.imageShapeOption.loadShape(img, params);
     }
-    apply({ editingElement: img, loadResult: updateImageAttributes }) {
+    apply({
+        editingElement: img,
+        loadResult: updateImageAttributes,
+        isPreviewing,
+        params: { className },
+    }) {
         updateImageAttributes();
-        const imgFilename = img.dataset.originalSrc.split("/").pop().split(".")[0];
-        img.dataset.fileName = `${imgFilename}.svg`;
+        // Add new shape classes to the image
+        if (className) {
+            // Split the className string into valid class tokens
+            const classes = className.trim().split(/\s+/).filter(Boolean);
+            img.classList.add(...classes);
+            img.dataset.className = className;
+        }
+        if (!isPreviewing) {
+            const imgFilename = img.dataset.originalSrc.split("/").pop()?.split(".")[0];
+            if (imgFilename) {
+                img.dataset.fileName = `${imgFilename}.svg`;
+            }
+        }
     }
 }
 export class SetImgShapeColorAction extends BuilderAction {
@@ -450,6 +470,7 @@ export class ToggleImageShapeRatioAction extends BuilderAction {
     async load({ editingElement: img }) {
         const isStretched = img.dataset.aspectRatio !== "1/1";
         return this.dependencies.imageShapeOption.loadShape(img, {
+            className: img.dataset.className,
             aspectRatio: isStretched ? "1/1" : "0/0",
             x: undefined,
             y: undefined,

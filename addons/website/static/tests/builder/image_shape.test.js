@@ -1,12 +1,53 @@
 import { describe, expect, test } from "@odoo/hoot";
 import { animationFrame, queryFirst, waitFor } from "@odoo/hoot-dom";
-import { contains } from "@web/../tests/web_test_helpers";
+import { contains, defineStyle } from "@web/../tests/web_test_helpers";
 import { defineWebsiteModels, setupWebsiteBuilder } from "./website_helpers";
 import { delay } from "@web/core/utils/concurrency";
 import { testImg } from "./image_test_helpers";
 
 defineWebsiteModels();
 
+// Verify that applying a shape uses className only (no SVG conversion)
+test("Should apply shape class without generating an SVG", async () => {
+    defineStyle(/* css */ `.rounded-circle { border-radius: 50%; }`);
+    const { getEditor } = await setupWebsiteBuilder(`
+        <div class="test-options-target">
+            ${testImg}
+        </div>
+    `);
+    const editor = getEditor();
+    await contains(":iframe .test-options-target img").click();
+
+    await contains("[data-label='Shape'] .dropdown").click();
+    await contains("[data-action-value='html_builder/geometric_round/geo_round_circle']").click();
+    // ensure the shape action has been applied
+    await editor.shared.operation.next(() => {});
+
+    const img = queryFirst(":iframe .test-options-target img");
+    expect(":iframe .test-options-target img").toHaveAttribute("data-attachment-id", "1");
+    expect(":iframe .test-options-target img").toHaveAttribute("data-original-id", "1");
+    expect(":iframe .test-options-target img").toHaveAttribute("data-mimetype", "image/webp");
+    expect(img.src.startsWith("data:image/webp;base64,")).toBe(true);
+    expect(":iframe .test-options-target img").toHaveAttribute(
+        "data-original-src",
+        "/website/static/src/img/snippets_demo/s_text_image.webp"
+    );
+    expect(":iframe .test-options-target img").toHaveAttribute(
+        "data-mimetype-before-conversion",
+        "image/webp"
+    );
+    expect(":iframe .test-options-target img").toHaveAttribute(
+        "data-shape",
+        "html_builder/geometric_round/geo_round_circle"
+    );
+    expect(":iframe .test-options-target img").toHaveAttribute(
+        "data-file-name",
+        "s_text_image.svg"
+    );
+    expect(":iframe .test-options-target img").toHaveAttribute("data-shape-colors", ";;;;");
+    expect(":iframe .test-options-target img").toHaveAttribute("data-class-name", "rounded-circle");
+    expect(":iframe .test-options-target img").toHaveClass("rounded-circle");
+});
 test("Should set a shape on an image", async () => {
     const { getEditor } = await setupWebsiteBuilder(`
         <div class="test-options-target">

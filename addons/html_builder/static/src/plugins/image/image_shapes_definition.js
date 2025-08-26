@@ -1,5 +1,27 @@
 import { _t } from "@web/core/l10n/translation";
 
+/**
+ * Defines all available image shapes in the builder.
+ * Each shape is keyed by an SVG path, used for:
+ *  - preview in the builder sidebar (always)
+ *  - SVG mask at runtime (if no `className` is provided)
+ *
+ * At runtime, a shape uses a CSS class when available (preferred, lighter)
+ * or falls back to an SVG mask.
+ *
+ * Shape properties:
+ *  - `selectLabel`   : Localized name shown in the builder.
+ *  - `transform`     : If `false`, disables shape transformation.
+ *  - `togglableRatio`: If `true`, allows toggling aspect ratio.
+ *  - `animated`      : If `true`, enables UI animation for this shape.
+ *  - `imgSize`       : Fixed ratio for device-frame shapes.
+ *  - `className`     : Space-separated CSS classes applied directly to the
+ *                      <img> element.
+ *                      If present - use CSS class.
+ *                      If absent - apply SVG mask instead.
+ *                      Best for simple shapes (e.g., circles, rounded corners).
+ *  - `isTechnical`   : Marks internal-only shapes (hidden from users).
+ */
 export const imageShapeDefinitions = {
     basic: {
         label: _t("Basic"),
@@ -122,6 +144,7 @@ export const imageShapeDefinitions = {
                         selectLabel: _t("Circle"),
                         transform: false,
                         togglableRatio: true,
+                        className: "rounded-circle",
                     },
                     "html_builder/geometric_round/geo_round_square": {
                         selectLabel: _t("Square (R)"),
