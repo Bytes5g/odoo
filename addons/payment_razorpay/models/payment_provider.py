@@ -177,6 +177,180 @@ class PaymentProvider(models.Model):
 
     # === BUSINESS METHODS - PAYMENT FLOW === #
 
+<<<<<<< 2040d7723a24ad8793113214e319b8a1b0f371dd
+||||||| 65e01917b191dc1cab666c7e3532eeacbb68f36e
+    def _get_supported_currencies(self):
+        """ Override of `payment` to return the supported currencies. """
+        supported_currencies = super()._get_supported_currencies()
+        if self.code == 'razorpay':
+            supported_currencies = supported_currencies.filtered(
+                lambda c: c.name in const.SUPPORTED_CURRENCIES
+            )
+        return supported_currencies
+
+    def _razorpay_make_request(self, endpoint, payload=None, method='POST', api_version='v1'):
+        """ Make a request to Razorpay API at the specified endpoint.
+
+        Note: self.ensure_one()
+
+        :param str endpoint: The endpoint to be reached by the request.
+        :param dict payload: The payload of the request.
+        :param str method: The HTTP method of the request.
+        :param str api_version: The version of the API to use.
+        :return The JSON-formatted content of the response.
+        :rtype: dict
+        :raise ValidationError: If an HTTP error occurs.
+        """
+        self.ensure_one()
+        url = f'https://api.razorpay.com/{api_version}/{endpoint}'
+        headers = None
+        if self.razorpay_access_token:
+            headers = {'Authorization': f'Bearer {self.razorpay_access_token}'}
+        auth = (self.razorpay_key_id, self.razorpay_key_secret) if self.razorpay_key_id else None
+        try:
+            if method == 'GET':
+                response = requests.get(
+                    url,
+                    params=payload,
+                    headers=headers,
+                    auth=auth,
+                    timeout=10,
+                )
+            else:
+                response = requests.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    auth=auth,
+                    timeout=10,
+                )
+            try:
+                response.raise_for_status()
+            except requests.exceptions.HTTPError:
+                _logger.exception(
+                    "Invalid API request at %s with data:\n%s", url, pprint.pformat(payload),
+                )
+                raise ValidationError("Razorpay: " + _(
+                    "Razorpay gave us the following information: '%s'",
+                    response.json().get('error', {}).get('description')
+                ))
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            _logger.exception("Unable to reach endpoint at %s", url)
+            raise ValidationError(
+                "Razorpay: " + _("Could not establish the connection to the API.")
+            )
+        return response.json()
+
+    def _razorpay_calculate_signature(self, data):
+        """ Compute the signature for the request's data according to the Razorpay documentation.
+
+        See https://razorpay.com/docs/webhooks/validate-test#validate-webhooks.
+
+        :param bytes data: The data to sign.
+        :return: The calculated signature.
+        :rtype: str
+        """
+        secret = self.razorpay_webhook_secret
+        if not secret:
+            _logger.warning("Missing webhook secret; aborting signature calculation.")
+            return None
+        return hmac.new(secret.encode(), msg=data, digestmod=hashlib.sha256).hexdigest()
+
+    def _get_default_payment_method_codes(self):
+        """ Override of `payment` to return the default payment method codes. """
+        default_codes = super()._get_default_payment_method_codes()
+        if self.code != 'razorpay':
+            return default_codes
+        return const.DEFAULT_PAYMENT_METHOD_CODES
+
+=======
+    def _get_supported_currencies(self):
+        """ Override of `payment` to return the supported currencies. """
+        supported_currencies = super()._get_supported_currencies()
+        if self.code == 'razorpay':
+            supported_currencies = supported_currencies.filtered(
+                lambda c: c.name in const.SUPPORTED_CURRENCIES
+            )
+        return supported_currencies
+
+    def _razorpay_make_request(self, endpoint, payload=None, method='POST', api_version='v1'):
+        """ Make a request to Razorpay API at the specified endpoint.
+
+        Note: self.ensure_one()
+
+        :param str endpoint: The endpoint to be reached by the request.
+        :param dict payload: The payload of the request.
+        :param str method: The HTTP method of the request.
+        :param str api_version: The version of the API to use.
+        :return The JSON-formatted content of the response.
+        :rtype: dict
+        :raise ValidationError: If an HTTP error occurs.
+        """
+        self.ensure_one()
+        url = f'https://api.razorpay.com/{api_version}/{endpoint}'
+        headers = None
+        if self.razorpay_access_token:
+            if self.razorpay_access_token_expiry < fields.Datetime.now():
+                self._razorpay_refresh_access_token()
+            headers = {'Authorization': f'Bearer {self.razorpay_access_token}'}
+        auth = (self.razorpay_key_id, self.razorpay_key_secret) if self.razorpay_key_id else None
+        try:
+            if method == 'GET':
+                response = requests.get(
+                    url,
+                    params=payload,
+                    headers=headers,
+                    auth=auth,
+                    timeout=10,
+                )
+            else:
+                response = requests.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    auth=auth,
+                    timeout=10,
+                )
+            try:
+                response.raise_for_status()
+            except requests.exceptions.HTTPError:
+                _logger.exception(
+                    "Invalid API request at %s with data:\n%s", url, pprint.pformat(payload),
+                )
+                raise ValidationError("Razorpay: " + _(
+                    "Razorpay gave us the following information: '%s'",
+                    response.json().get('error', {}).get('description')
+                ))
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            _logger.exception("Unable to reach endpoint at %s", url)
+            raise ValidationError(
+                "Razorpay: " + _("Could not establish the connection to the API.")
+            )
+        return response.json()
+
+    def _razorpay_calculate_signature(self, data):
+        """ Compute the signature for the request's data according to the Razorpay documentation.
+
+        See https://razorpay.com/docs/webhooks/validate-test#validate-webhooks.
+
+        :param bytes data: The data to sign.
+        :return: The calculated signature.
+        :rtype: str
+        """
+        secret = self.razorpay_webhook_secret
+        if not secret:
+            _logger.warning("Missing webhook secret; aborting signature calculation.")
+            return None
+        return hmac.new(secret.encode(), msg=data, digestmod=hashlib.sha256).hexdigest()
+
+    def _get_default_payment_method_codes(self):
+        """ Override of `payment` to return the default payment method codes. """
+        default_codes = super()._get_default_payment_method_codes()
+        if self.code != 'razorpay':
+            return default_codes
+        return const.DEFAULT_PAYMENT_METHOD_CODES
+
+>>>>>>> 1573872c2920d16d5b13696a9aef3e70ac3d3c03
     def _get_validation_amount(self):
         """ Override of `payment` to return the amount for Razorpay validation operations.
 
