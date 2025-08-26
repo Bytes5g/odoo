@@ -124,7 +124,7 @@
 "","","","","","","","","","","base","refund","","-fi_base_306","","",""
 "","","","","","","","","","","tax","refund","account_1763","-fi_307||-fi_tax_306","","",""
 "","","","","","","","","","","tax","refund","account_2930","","-100","",""
-"vat0triangulation","0% TRI","Triangulation","0%","0.0","tax_group_0","sale","percent","False","","base","invoice","","","","0% ABC","0%"
+"vat0triangulation","0% TRI","Triangulation","0%","0.0","tax_group_0","sale","percent","False","","base","invoice","",+fi_triangular,"","0% ABC","0%"
 "","","","","","","","","","","tax","invoice","","","","",""
 "","","","","","","","","","","base","refund","","","","",""
 "","","","","","","","","","","tax","refund","","","","",""
