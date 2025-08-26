@@ -2110,7 +2110,17 @@ class CrmLead(models.Model):
             defaults['priority'] = msg_dict.get('priority')
         defaults.update(custom_values)
 
-        return super().message_new(msg_dict, custom_values=defaults)
+        new_lead = super().message_new(msg_dict, custom_values=defaults)
+
+        # todo if the source is not internal user:
+        if not self.env['ir.config_parameter'].sudo().get_param('crm.lead.auto.assignment', False) \
+            and new_lead.team_id and not new_lead.user_id and new_lead.team_id.user_id:
+            new_lead.user_id = new_lead.team_id.user_id
+            new_lead.message_post(
+                body=_('This lead was automatically assigned to team leader %s.', new_lead.user_id.name),
+                author_id=self.env.ref('base.partner_root').id,
+            )
+        return new_lead
 
     def _message_post_after_hook(self, message, msg_vals):
         if self.email_from and not self.partner_id:
