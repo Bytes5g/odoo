@@ -105,9 +105,16 @@ class WebclientController(ThreadController):
             ]
             store.add(request.env["mail.canned.response"].search(domain))
         if name == "avatar_card":
+            partner_id = params.get("partner_id")
+            if not partner_id:
+                partner_id = (request.env["res.users"]
+                    .with_context(active_test=False)
+                    .search([("id", "=", params.get("user_id"))])
+                    .partner_id.id
+                )
             if (
-                user := request.env["res.users"]
+                partner := request.env["res.partner"]
                 .with_context(active_test=False)
-                .search([("id", "=", params["user_id"])])
+                .search([("id", "=", partner_id)])
             ):
-                store.add(user, user._get_store_avatar_card_fields(store.target))
+                store.add(partner, partner._get_store_avatar_card_fields(store.target))
