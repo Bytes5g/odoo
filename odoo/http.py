@@ -1997,7 +1997,7 @@ class Request:
                 _logger.warning("Profiling expiration reached, disabling profiling")
             elif 'set_profiling' in self.httprequest.path:
                 _logger.debug("Profiling disabled on set_profiling route")
-            elif self.httprequest.path.startswith('/websocket'):
+            elif self.httprequest.path.startswith('/websocket'):test_deactivate_portal_users_archive_and_remove
                 _logger.debug("Profiling disabled for websocket")
             elif odoo.evented:
                 # only longpolling should be in a evented server, but this is an additional safety

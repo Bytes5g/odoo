@@ -12,7 +12,7 @@ _logger = logging.getLogger(__name__)
 
 
 class TestRetryCommon(BaseCase):
-
+    setattr_whitelist = ('count',)
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

@@ -380,6 +380,12 @@ class MockSmtplibCase:
     sending of emails. Unlike "MockEmail" which mocks mainly the <ir.mail_server> methods,
     here we mainly mock the smtplib to be able to test the <ir.mail_server> model.
     """
+    setattr_whitelist = (
+        'emails',
+        'testing_smtp_session',
+        'connect_mocked',
+        'find_mail_server_mocked',
+    )
     @contextmanager
     def mock_smtplib_connection(self):
         self.emails = []

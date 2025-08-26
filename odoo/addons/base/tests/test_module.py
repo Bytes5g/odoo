@@ -12,6 +12,7 @@ from odoo.tests.common import BaseCase
 
 
 class TestModuleManifest(BaseCase):
+    maxDiff = None
     @classmethod
     def setUpClass(cls):
         cls._tmp_dir = tempfile.TemporaryDirectory(prefix='odoo_test_addons_')
@@ -32,7 +33,6 @@ class TestModuleManifest(BaseCase):
         with self.assertNoLogs('odoo.modules.module', 'WARNING'):
             manifest = dict(Manifest.for_addon(self.module_name))
 
-        self.maxDiff = None
         self.assertDictEqual(manifest, {
             'addons_path': self.addons_path,
             'application': False,

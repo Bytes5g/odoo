@@ -71,6 +71,7 @@ class TestPylintChecks(TransactionCase):
 
 @unittest.skipUnless(pylint and pylint_bin, "testing lints requires pylint")
 class TestGetTextLint(TestPylintChecks):
+
     def check(self, testtext):
         return super().check(testtext, "_odoo_checker_gettext", "gettext-placeholders")
 
@@ -93,6 +94,11 @@ class TestGetTextLint(TestPylintChecks):
 
 @unittest.skipUnless(pylint and pylint_bin, "testing lints requires pylint")
 class TestSqlLint(TestPylintChecks):
+    def setUp(self):
+        super().setUp()
+        self.linter = UnittestLinter()
+        self.linter.current_file = 'dummy.py' # should not be prefixed by test
+
     def check(self, testtext):
         return super().check(testtext, "_odoo_checker_sql_injection", "sql-injection")
 
@@ -157,8 +163,6 @@ class TestSqlLint(TestPylintChecks):
         self.assertEqual(self.linter._messages, [])
 
     def test_sql_injection_detection(self):
-        self.linter = UnittestLinter()
-        self.linter.current_file = 'dummy.py' # should not be prefixed by test
         checker = _odoo_checker_sql_injection.OdooBaseChecker(self.linter)
 
         node = _odoo_checker_sql_injection.astroid.extract_node("""

@@ -185,39 +185,39 @@ class TestOnboarding(TestOnboardingCommon):
             })
 
     def test_onboarding_step_without_onboarding(self):
-        self.step_initially_w_o_onboarding = self.env['onboarding.onboarding.step'].create({
+        step_initially_w_o_onboarding = self.env['onboarding.onboarding.step'].create({
             'title': 'Step Initially Without Onboarding',
         })
-        self.assertEqual(self.step_initially_w_o_onboarding.current_step_state, 'not_done')
-        self.step_initially_w_o_onboarding.action_set_just_done()
+        self.assertEqual(step_initially_w_o_onboarding.current_step_state, 'not_done')
+        step_initially_w_o_onboarding.action_set_just_done()
 
-        self.assert_step_is_done(self.step_initially_w_o_onboarding)
+        self.assert_step_is_done(step_initially_w_o_onboarding)
 
-        self.onboarding_3 = self.env['onboarding.onboarding'].create({
+        onboarding_3 = self.env['onboarding.onboarding'].create({
             'name': 'Test Onboarding 3',
             'route_name': 'onboarding3',
         })
-        self.onboarding_3._search_or_create_progress()
+        onboarding_3._search_or_create_progress()
 
         with self.assertRaises(ValidationError):
-            self.step_initially_w_o_onboarding.onboarding_ids = [Command.link(self.onboarding_3.id)]
+            step_initially_w_o_onboarding.onboarding_ids = [Command.link(onboarding_3.id)]
 
-        self.step_initially_w_o_onboarding.write({
+        step_initially_w_o_onboarding.write({
             'panel_step_open_action_name': 'action_fake_open_onboarding_step'
         })
-        self.step_initially_w_o_onboarding.onboarding_ids = [Command.link(self.onboarding_3.id)]
+        step_initially_w_o_onboarding.onboarding_ids = [Command.link(onboarding_3.id)]
 
         with self.subTest('Progress records are recreated for companies with completed steps'):
             # Onboarding is done as only step was already done by company 1
-            self.assert_onboarding_is_done(self.onboarding_3)
+            self.assert_onboarding_is_done(onboarding_3)
 
         # Not by company 2
-        self.onboarding_3.with_company(self.company_2)._search_or_create_progress()
-        self.assert_onboarding_is_not_done(self.onboarding_3.with_company(self.company_2))
+        onboarding_3.with_company(self.company_2)._search_or_create_progress()
+        self.assert_onboarding_is_not_done(onboarding_3.with_company(self.company_2))
 
         # But it can
-        self.step_initially_w_o_onboarding.with_company(self.company_2).action_set_just_done()
-        self.assert_onboarding_is_done(self.onboarding_3.with_company(self.company_2))
+        step_initially_w_o_onboarding.with_company(self.company_2).action_set_just_done()
+        self.assert_onboarding_is_done(onboarding_3.with_company(self.company_2))
 
     @unittest.skip("Company deletion can fail because of other foreign key constraints.")
     def test_remove_company_with_progress(self):

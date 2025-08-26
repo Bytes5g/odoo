@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+import itertools
+
 from odoo import fields, Command
 from odoo.tests import Form, HttpCase, new_test_user, tagged
 from odoo.tools.float_utils import float_round
@@ -62,7 +64,7 @@ class AccountTestInvoicingCommon(ProductCommon):
             'property_account_income_categ_id': cls.company_data['default_account_revenue'].id,
             'property_account_expense_categ_id': cls.company_data['default_account_expense'].id,
         })
-        cls.tax_number = 0
+        cls.tax_number = itertools.count(1)
 
         # ==== Taxes ====
         cls.tax_sale_a = cls.company_data['default_tax_sale']
@@ -388,37 +390,33 @@ class AccountTestInvoicingCommon(ProductCommon):
                 return account.copy(default={'code': new_code, 'name': account.name, **(default or {})})
 
     def group_of_taxes(self, taxes, **kwargs):
-        self.tax_number += 1
         return self.env['account.tax'].create({
             **kwargs,
-            'name': f"group_({self.tax_number})",
+            'name': f"group_({next(self.tax_number)})",
             'amount_type': 'group',
             'children_tax_ids': [Command.set(taxes.ids)],
         })
 
     def percent_tax(self, amount, **kwargs):
-        self.tax_number += 1
         return self.env['account.tax'].create({
             **kwargs,
-            'name': f"percent_{amount}_({self.tax_number})",
+            'name': f"percent_{amount}_({next(self.tax_number)})",
             'amount_type': 'percent',
             'amount': amount,
         })
 
     def division_tax(self, amount, **kwargs):
-        self.tax_number += 1
         return self.env['account.tax'].create({
             **kwargs,
-            'name': f"division_{amount}_({self.tax_number})",
+            'name': f"division_{amount}_({next(self.tax_number)})",
             'amount_type': 'division',
             'amount': amount,
         })
 
     def fixed_tax(self, amount, **kwargs):
-        self.tax_number += 1
         return self.env['account.tax'].create({
             **kwargs,
-            'name': f"fixed_{amount}_({self.tax_number})",
+            'name': f"fixed_{amount}_({next(self.tax_number)})",
             'amount_type': 'fixed',
             'amount': amount,
         })
@@ -428,10 +426,9 @@ class AccountTestInvoicingCommon(ProductCommon):
         if account_tax_python.state != 'installed':
             raise SkipTest("Module 'account_tax_python' is not installed!")
 
-        self.tax_number += 1
         return self.env['account.tax'].create({
             **kwargs,
-            'name': f"code_({self.tax_number})",
+            'name': f"code_({next(self.tax_number)})",
             'amount_type': 'code',
             'amount': 0.0,
             'formula': formula,

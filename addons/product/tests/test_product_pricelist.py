@@ -287,7 +287,7 @@ class TestProductPricelist(ProductCommon):
 
     def test_30_pricelist_delete(self):
         """ Test that `unlink` on many records doesn't raise a RecursionError. """
-        self.customer_pricelist = self.env['product.pricelist'].create({
+        customer_pricelist = self.env['product.pricelist'].create({
             'name': 'Customer Pricelist',
             'item_ids': [
                 Command.create({
@@ -296,7 +296,7 @@ class TestProductPricelist(ProductCommon):
                 }),
             ] * 101,
         })
-        self.customer_pricelist.unlink()
+        customer_pricelist.unlink()
 
     def test_40_pricelist_item_min_quantity_precision(self):
         """Test that the min_quantity has the precision of Product UoM."""

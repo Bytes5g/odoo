@@ -32,6 +32,9 @@ GEOIP_ODOO_FARM_2 = {
 
 @tagged('post_install', '-at_install')
 class TestHttpSession(TestHttpBase):
+    def setUp(self):
+        super().setUp()
+        self.db_list = []
 
     @mute_logger('odoo.http')  # greeting_none called ignoring args {'debug'}
     def test_session00_debug_mode(self):
@@ -74,7 +77,7 @@ class TestHttpSession(TestHttpBase):
         self.assertURLEqual(res.headers.get('Location'), '/web/database/selector')
 
     def test_session04_web_authenticate_multidb(self):
-        self.db_list = [get_db_name(), 'another_database']
+        self.db_list[:] = [get_db_name(), 'another_database']
 
         payload = json.dumps({
             'jsonrpc': '2.0',

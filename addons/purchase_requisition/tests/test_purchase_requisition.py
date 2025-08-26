@@ -606,7 +606,7 @@ class TestPurchaseRequisition(TestPurchaseRequisitionCommon):
     def test_09_purchase_template(self):
         """ Create a Purchase Template + an RFQ for it """
 
-        self.supplierinfo10 = self.env['product.supplierinfo'].create({
+        supplierinfo10 = self.env['product.supplierinfo'].create({
             'partner_id': self.res_partner_1.id,
             'product_id': self.product_09.id,
             'price': 15.0,
@@ -626,7 +626,7 @@ class TestPurchaseRequisition(TestPurchaseRequisitionCommon):
         # update the product_qty to get the Unit price
         purchase_template.line_ids[0].product_qty = 2.0
         purchase_template.line_ids[1].product_qty = 1.0
-        self.assertEqual(purchase_template.line_ids[0].price_unit, self.supplierinfo10.price, 'Unit Price should match supplierinfo price')
+        self.assertEqual(purchase_template.line_ids[0].price_unit, supplierinfo10.price, 'Unit Price should match supplierinfo price')
         self.assertEqual(purchase_template.line_ids[1].price_unit, self.product_13.standard_price, 'Unit Price should equal standard_price when no supplierinfo')
 
         purchase_template.action_confirm()

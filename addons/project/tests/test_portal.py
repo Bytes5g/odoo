@@ -89,31 +89,30 @@ class TestPortalProject(TestProjectPortalCommon, HttpCase):
             ('group_ids', 'in', [self.env.ref('project.group_project_manager').id])
         ],limit=1)
         self.authenticate(project_manager.login, project_manager.login)
-        self.project_1 = self.env['project.project'].create({'name': 'Portal Search Project 1'})
-        self.project_2 = self.env['project.project'].create({'name': 'Portal Search Project 2'})
-        self.task_1 = self.env['project.task'].create({
+        project_1 = self.env['project.project'].create({'name': 'Portal Search Project 1'})
+        project_2 = self.env['project.project'].create({'name': 'Portal Search Project 2'})
+        task_1 = self.env['project.task'].create({
             'name': 'Test Task Name Match',
-            'project_id': self.project_1.id,
+            'project_id': project_1.id,
             'user_ids': project_manager,
         })
 
-        self.task_2 = self.env['project.task'].create({
+        task_2 = self.env['project.task'].create({
             'name': 'Another Task For Searching',
-            'project_id': self.project_2.id,
+            'project_id': project_2.id,
             'user_ids': project_manager,
         })
 
-        url = '/my/tasks'
-        response = self.url_open(url)
-        self.assertIn(self.task_1.name, response.text)
-        self.assertIn(self.task_2.name, response.text)
+        response = self.url_open('/my/tasks')
+        self.assertIn(task_1.name, response.text)
+        self.assertIn(task_2.name, response.text)
 
         url = '/my/tasks?search_in=name&search=Test+Task+Name+Match'
         response = self.url_open(url)
-        self.assertIn(self.task_1.name, response.text)
-        self.assertNotIn(self.task_2.name, response.text)
+        self.assertIn(task_1.name, response.text)
+        self.assertNotIn(task_2.name, response.text)
 
-        url = '/my/tasks?search_in=project_id&search=%s' % (self.project_1.name)
+        url = f'/my/tasks?search_in=project_id&search={project_1.name}'
         response = self.url_open(url)
-        self.assertIn(self.task_1.name, response.text)
-        self.assertNotIn(self.task_2.name, response.text)
+        self.assertIn(task_1.name, response.text)
+        self.assertNotIn(task_2.name, response.text)

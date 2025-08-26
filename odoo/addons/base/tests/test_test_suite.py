@@ -38,6 +38,7 @@ class TestRunnerLoggingCommon(TransactionCase):
     This kind of metatesting is tricky; in this case the logs are made outside
     of the test method, after the teardown actually.
     """
+    setattr_whitelist = ('test_result', 'expected_logs')
 
     def setUp(self):
         self.expected_logs = None

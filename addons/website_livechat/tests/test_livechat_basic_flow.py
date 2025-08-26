@@ -12,6 +12,7 @@ from odoo.tests.common import new_test_user
 
 @tests.tagged('post_install', '-at_install')
 class TestLivechatBasicFlowHttpCase(HttpCaseWithUserDemo, TestLivechatCommon):
+    setattr_whitelist = ('target_visitor',)
     def test_channel_created_on_user_interaction(self):
         self.start_tour('/', 'im_livechat_request_chat', login=None)
         channel = self.env["discuss.channel"].search(

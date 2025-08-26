@@ -180,7 +180,7 @@ class Box:
 
 @skipIf(pdfminer is False, "pdfminer not installed")
 class TestReportsRenderingCommon(odoo.tests.HttpCase):
-
+    setattr_whitelist = ('last_pdf_content', 'last_pdf_content_saved')
     def setUp(self):
         super().setUp()
         self.report = self.env['ir.actions.report'].create({

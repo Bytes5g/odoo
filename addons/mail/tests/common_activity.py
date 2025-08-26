@@ -8,6 +8,7 @@ from odoo.tools.misc import format_date
 
 
 class ActivityScheduleCase(MailCommon):
+    setattr_whitelist = ('_new_activities',)
 
     @classmethod
     def setUpClass(cls):

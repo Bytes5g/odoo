@@ -171,7 +171,6 @@ class TestResConfigExecute(TransactionCase):
         """
         ResUsers = self.env['res.users']
         group_system = self.env.ref('base.group_system')
-        self.settings_view = self.env.ref('base.res_config_settings_view_form')
         settings_only_user = ResUsers.create({
             'name': 'Sleepy Joe',
             'login': 'sleepy',
@@ -201,7 +200,7 @@ class TestResConfigExecute(TransactionCase):
         # Check user has access to all models of relational fields in view
         # because the webclient makes a read of display_name request for all specified records
         # even if they are not shown to the user.
-        settings_view_arch = etree.fromstring(settings.get_view(view_id=self.settings_view.id)['arch'])
+        settings_view_arch = etree.fromstring(settings.get_view(view_id=self.env.ref('base.res_config_settings_view_form').id)['arch'])
         seen_fields = set()
         for node in settings_view_arch.iterdescendants(tag='field'):
             fname = node.get('name')

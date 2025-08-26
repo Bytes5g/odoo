@@ -46,7 +46,7 @@ class TestResource(TestResourceCommon):
     def test_performance(self):
         calendars = [self.calendar_jean, self.calendar_john, self.calendar_jules, self.calendar_patel]
         calendars_len = len(calendars)
-        self.resources_test = self.env['resource.test'].create([{
+        self.env['resource.test'].create([{
             'name': 'resource ' + str(i),
             'resource_calendar_id': calendars[i % calendars_len].id,
         } for i in range(0, 50)])

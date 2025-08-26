@@ -5,6 +5,7 @@ from odoo.addons.base.tests.test_expression import TransactionExpressionCase
 
 
 class One2manyCase(TransactionExpressionCase):
+    setattr_whitelist = ('multi',)
     def setUp(self):
         super().setUp()
         self.Line = self.env["test_orm.multi.line"]

@@ -52,6 +52,16 @@ class MockEmail(common.BaseCase, MockSmtplibCase):
                     ('received', 'Received'), ('exception', 'Delivery Failed'),
                     ('cancel', 'Cancelled')
     """
+    setattr_whitelist = (
+        '_mails',
+        '_new_mails',
+        'mail_unlink_sent',
+        'build_email_mocked',
+        'send_email_mocked',
+        'mail_mail_create_mocked',
+        'mail_mail_private_send_mocked',
+        'push_to_end_point_mocked',
+    )
 
     @classmethod
     def setUpClass(cls):

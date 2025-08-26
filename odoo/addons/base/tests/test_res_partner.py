@@ -25,7 +25,7 @@ SAMPLES = [
 
 @tagged('res_partner')
 class TestPartner(TransactionCaseWithUserDemo):
-
+    setattr_whitelist = ('_new_partners',)
     @contextmanager
     def mockPartnerCalls(self):
         _original_create = ResPartner.create

@@ -60,30 +60,30 @@ class BaseTestUi(AccountTestMockOnlineSyncCommon):
         IrDefault.set('res.partner', 'property_account_payable_id', a_pay.id, company_id=self.env.company.id)
         IrDefault.set('res.partner', 'property_account_position_id', False, company_id=self.env.company.id)
 
-        self.expenses_journal = self.env['account.journal'].create({
+        self.env['account.journal'].create({
             'name': 'Purchases - Test',
             'code': 'TEXJ',
             'type': 'purchase',
             'refund_sequence': True,
         })
-        self.bank_journal = self.env['account.journal'].create({
+        bank_journal = self.env['account.journal'].create({
             'name': 'Bank - Test',
             'code': 'TBNK',
             'type': 'bank',
             'suspense_account_id': a_suspense.id,
             'default_account_id': bnk.id,
         })
-        self.bank_journal.outbound_payment_method_line_ids.payment_account_id = a_expense
-        self.bank_journal.inbound_payment_method_line_ids.payment_account_id = a_sale
+        bank_journal.outbound_payment_method_line_ids.payment_account_id = a_expense
+        bank_journal.inbound_payment_method_line_ids.payment_account_id = a_sale
 
-        self.sales_journal = self.env['account.journal'].create({
+        self.env['account.journal'].create({
             'name': 'Sales - Test',
             'code': 'TINV',
             'type': 'sale',
             'default_account_id': a_sale.id,
             'refund_sequence': True,
         })
-        self.general_journal = self.env['account.journal'].create({
+        self.env['account.journal'].create({
             'name': 'General - Test',
             'code': 'GNRL',
             'type': 'general',

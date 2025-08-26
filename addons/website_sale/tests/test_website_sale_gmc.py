@@ -130,7 +130,7 @@ class TestWebsiteSaleGMC(WebsiteSaleGMCCommon, HttpCase):
         )
 
     def test_gmc_items_prices_match_website_prices_christmas(self):
-        self.christmas_pricelist = self._create_pricelist(
+        christmas_pricelist = self._create_pricelist(
             name="EUR Christmas Sales",
             currency_id=self.eur_currency.id,
             selectable=True,
@@ -149,7 +149,7 @@ class TestWebsiteSaleGMC(WebsiteSaleGMCCommon, HttpCase):
             ],
         )
 
-        self.update_items(pricelist=self.christmas_pricelist)
+        self.update_items(pricelist=christmas_pricelist)
 
         # 1000.0 (list_price) * 1.1 (EUR rate) - 10% (discount)
         self.assertEqual('990.0 EUR', self.red_sofa_item['sale_price'])
@@ -222,8 +222,7 @@ class TestWebsiteSaleGMC(WebsiteSaleGMCCommon, HttpCase):
             {'name': 'Indoor Furnitures'},
             {'name': 'Indoor Sofas', 'sequence': 2},
         ])
-        self.public_categories = sofas_categ + indoor_sofas_categ
-        self.product_template_sofa.public_categ_ids = self.public_categories
+        self.product_template_sofa.public_categ_ids = sofas_categ + indoor_sofas_categ
 
         self.update_items()
 

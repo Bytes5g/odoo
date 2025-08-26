@@ -65,9 +65,8 @@ class TestSeller(TransactionCase):
         self.assertEqual(name, '[B] Boudin, [NO] Boudin', "Incorrect vendor reference list")
 
     def test_30_select_seller(self):
-        self.res_partner_1 = self.asustec
-        self.res_partner_4 = self.camptocamp
-        self.ipad_mini, self.monitor = self.env['product.product'].create([{
+        res_partner_4 = self.camptocamp
+        ipad_mini, monitor = self.env['product.product'].create([{
             'name': 'Large Cabinet',
             'standard_price': 800.0,
         }, {
@@ -77,42 +76,42 @@ class TestSeller(TransactionCase):
 
         self.env['product.supplierinfo'].create([
             {
-                'partner_id': self.res_partner_1.id,
-                'product_tmpl_id': self.ipad_mini.product_tmpl_id.id,
+                'partner_id': self.asustec.id,
+                'product_tmpl_id': ipad_mini.product_tmpl_id.id,
                 'delay': 3,
                 'min_qty': 1,
                 'price': 750,
             }, {
-                'partner_id': self.res_partner_4.id,
-                'product_tmpl_id': self.ipad_mini.product_tmpl_id.id,
+                'partner_id': res_partner_4.id,
+                'product_tmpl_id': ipad_mini.product_tmpl_id.id,
                 'delay': 3,
                 'min_qty': 1,
                 'price': 790,
             }, {
-                'partner_id': self.res_partner_4.id,
-                'product_tmpl_id': self.ipad_mini.product_tmpl_id.id,
+                'partner_id': res_partner_4.id,
+                'product_tmpl_id': ipad_mini.product_tmpl_id.id,
                 'delay': 3,
                 'min_qty': 3,
                 'price': 785,
             }, {
-                'partner_id': self.res_partner_4.id,
-                'product_tmpl_id': self.monitor.product_tmpl_id.id,
+                'partner_id': res_partner_4.id,
+                'product_tmpl_id': monitor.product_tmpl_id.id,
                 'delay': 3,
                 'min_qty': 3,
                 'price': 100,
             }
         ])
 
-        product = self.ipad_mini
+        product = ipad_mini
         # Supplierinfo pricing
 
         # I check cost price of LCD Monitor.
-        price = product._select_seller(partner_id=self.res_partner_4, quantity=1.0).price
+        price = product._select_seller(partner_id=res_partner_4, quantity=1.0).price
         msg = "Wrong cost price: LCD Monitor. should be 790 instead of %s" % price
         self.assertEqual(float_compare(price, 790, precision_digits=2), 0, msg)
 
         # I check cost price of LCD Monitor if more than 3 Unit.
-        price = product._select_seller(partner_id=self.res_partner_4, quantity=3.0).price
+        price = product._select_seller(partner_id=res_partner_4, quantity=3.0).price
         msg = "Wrong cost price: LCD Monitor if more than 3 Unit.should be 785 instead of %s" % price
         self.assertEqual(float_compare(price, 785, precision_digits=2), 0, msg)
 
