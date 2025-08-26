@@ -102,6 +102,7 @@ class Company(models.Model):
                                 'sequence': 1000,
                                 'company_id': company.id,
                             })
+                            self._map_localized_eu_oss_taxes(foreign_taxes[tax_amount])
                         mapping.append((0, 0, {'tax_src_id': domestic_tax.id, 'tax_dest_id': foreign_taxes[tax_amount].id}))
                 if mapping:
                     fpos.write({
