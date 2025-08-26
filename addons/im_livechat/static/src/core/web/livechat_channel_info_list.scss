@@ -1,37 +1,56 @@
 .o-livechat-LivechatStatusSelection {
-    button {
-        border-color: transparent !important;
-        &:not(.active):not(:hover) {
-            span, i {
-                opacity: 65%;
-            }
-        }
-        &.o-inProgress {
-            --btn-active-border-color: #{rgba($o-action, .5)};
-            --btn-active-bg: #{$o-view-background-color};
-        }
-    }
-}
+    --list-group-border-radius: var(--border-radius);
 
-.o-livechat-LivechatStatusLabel-bubble {
-    --oi-font-size: 1.75em;
-    &.o-info {
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, .75), 0px 0px 1px $o-info;
+    @keyframes shakeX {
+        from, to {transform: translate3d(0, 0, 0);}
+        20%, 60% {transform: translate3d(-.15em, 0, 0);}
+        40%, 80% {transform: translate3d(.15em, 0, 0);}
     }
-    &.o-warning {
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, .75), 0px 0px 1px $o-warning;
-    }
-    &.o-white {
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, .75), 0px 0px 1px $o-view-background-color;
-    }
-}
 
-.o-livechat-LivechatStatusLabel-icon {
-    &.o-info {
-        color: white !important;
-        text-shadow: 0px 0px 3px rgba(0, 0, 0, .5) !important;
+    button:where(:not(.active)) .o-livechat-LivechatStatusLabel {
+        visibility: hidden;
+        animation: none;
     }
-    &.o-warning, &.o-white {
-        color: rgba(0, 0, 0, .75) !important;
+
+    .o-livechat-LivechatStatusLabel {
+        &.o-waiting {
+            transform: rotate(180deg);
+            transition: transform 1s;
+        }
+        &.o-help {
+            animation: none;
+        }
+    }
+
+    button.active .o-livechat-LivechatStatusLabel {
+        &.o-waiting {
+            transform: none;
+        }
+        &.o-help {
+            animation: shakeX .5s;
+        }
+    }
+
+    button.active {
+        border-color: currentColor;
+
+        &.o-inProgress .o-livechat-LivechatStatusSelection-Label {
+            color: var(--list-group-color);
+        }
+
+        &:where(:not(.o-inProgress)) .form-check-input {
+            background-color: currentColor;
+            border-color: currentColor;
+        }
+    }
+
+    // Dropdown
+    .o_popover & {
+        --list-group-border-radius: 0;
+
+        .list-group-item {
+            border-width: 0;
+            margin: 0;
+        }
     }
 }
