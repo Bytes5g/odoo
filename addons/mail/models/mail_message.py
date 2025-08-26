@@ -106,7 +106,9 @@ class MailMessage(models.Model):
         'message_id', 'attachment_id',
         string='Attachments')
     parent_id = fields.Many2one(
-        'mail.message', 'Parent Message', index='btree_not_null', ondelete='set null')
+        'mail.message', 'Parent / Ancestor Message', index='btree_not_null', ondelete='set null')
+    replying_parent_id = fields.Many2one(
+        'mail.message', 'Parent (Direct Reply)', index='btree_not_null', ondelete='set null')
     child_ids = fields.One2many('mail.message', 'parent_id', 'Child Messages')
     # related document
     model = fields.Char('Related Document Model')
