@@ -78,8 +78,20 @@ class L10nInEwaybill(models.Model):
     def _generate_ewaybill_by_irn(self):
         self.ensure_one()
         self._lock_ewaybill()
+        generate_json = self._ewaybill_generate_irn_json()
+        if self.l10n_in_ewaybill_request_attachment_id:
+            self.l10n_in_ewaybill_request_attachment_id.write({
+                'datas': base64.b64encode(json.dumps(generate_json).encode())
+            })
+        self.env['ir.attachment']._l10n_in_generate_json_attachment(
+            name=f"{self.document_number}_sent_request",
+            data=generate_json,
+            model=self._name,
+            record_id=self.id,
+            company_id=self.company_id.id,
+        )
         try:
-            response = self._ewaybill_generate_by_irn(self._ewaybill_generate_irn_json())
+            response = self._ewaybill_generate_by_irn(generate_json)
         except EWayBillError as error:
             self._handle_error(error)
             return False
