@@ -20,12 +20,7 @@
                         <setting id="website_slide_install_website_slides_forum" colspan="4" help="Create a community and let Attendees answer each others' questions.">
                             <field name="module_website_slides_forum"/>
                         </setting>
-                        <setting id="slides_install_setting" groups="website_slides.group_website_slides_manager">
-                            <span class="o_form_label">Slides</span>
-                            <span class="fa fa-lg fa-globe" title="Values set here are website-specific." groups="website.group_multi_website"/>
-                            <div class="text-muted">
-                                Google Drive API Key
-                            </div>
+                        <setting id="slides_install_setting" string="Slides" groups="website_slides.group_website_slides_manager" help="Google Drive API Key">
                             <div class="content-group">
                                 <div class="row mt16">
                                     <label for="website_slide_google_app_key" class="col-lg-3 o_light_label" string="API Key"/>

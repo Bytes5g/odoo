@@ -21,6 +21,7 @@ class ResConfigSettings(models.TransientModel):
         ],
         compute='_compute_onboarding_payment_module',
     )
+    is_payment_provider_enabled = fields.Boolean(compute='_compute_is_payment_provider_enabled')
 
     # === COMPUTE METHODS === #
 
@@ -40,6 +41,12 @@ class ResConfigSettings(models.TransientModel):
         :rtype: Domain
         """
         return Domain('state', '!=', 'disabled')
+
+    def _compute_is_payment_provider_enabled(self):
+        for config in self:
+            config.is_payment_provider_enabled = bool(
+                self.env['payment.provider'].search([('state', '=', 'enabled')]),
+            )
 
     @api.depends('company_id.currency_id', 'company_id.country_id.is_stripe_supported_country')
     def _compute_onboarding_payment_module(self):

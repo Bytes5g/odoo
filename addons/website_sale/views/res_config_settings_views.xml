@@ -67,26 +67,20 @@
                                     string="Configure Methods"
                                     type="action"
                                     name="%(delivery.action_delivery_carrier_form)d"
-                                    class="btn-primary"
+                                    class="btn btn-primary"
                                 />
                             </div>
                             <button
                                 string="Find a Provider"
                                 type="action"
                                 name="%(delivery.action_install_more_provider)d"
-                                class="btn-secondary oe_inline"
+                                class="btn btn-secondary oe_inline"
                             />
                         </div>
                     </div>
                 </setting>
-                <setting id="website_tax_inclusion_setting">
-                    <label for="show_line_subtotals_tax_selection" string="Display Product Prices"/>
-                    <span class="fa fa-lg fa-globe" title="Values set here are website-specific." groups="website.group_multi_website"/>
-                    <div class="content-group">
-                        <div class="row mt16">
-                            <field name="show_line_subtotals_tax_selection" class="o_light_label" widget="radio"/>
-                        </div>
-                    </div>
+                <setting id="website_tax_inclusion_setting" string="Display Product Prices">
+                    <field name="show_line_subtotals_tax_selection" class="o_light_label" widget="radio"/>
                 </setting>
                 <setting
                     id="ecommerce_access"
@@ -187,7 +181,6 @@
                 <setting
                     id="hide_add_to_cart_setting"
                     help="If product price equals 0, replace 'Add to Cart' by 'Contact us'."
-                    info="This setting is common to all Websites."
                 >
                     <field name="website_sale_prevent_zero_price_sale"/>
                     <div class="content-group" invisible="not website_sale_prevent_zero_price_sale">
@@ -198,9 +191,11 @@
                     </div>
                 </setting>
                 <setting string="Order Confirmation" id="order_confirmation_setting">
-                    <div class="row mt16">
-                        <label class="o_light_label col-lg-3" string="Email Template" for="confirmation_email_template_id"/>
-                        <field name="confirmation_email_template_id"/>
+                    <div class="content-group">
+                        <div class="row mt16">
+                            <label class="o_light_label col-lg-3" string="Email" for="confirmation_email_template_id"/>
+                            <field name="confirmation_email_template_id"/>
+                        </div>
                     </div>
                 </setting>
                 <setting
