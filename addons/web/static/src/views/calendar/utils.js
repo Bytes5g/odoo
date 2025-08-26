@@ -37,15 +37,16 @@ export function getColor(key) {
     return colorMap.get(key);
 }
 
-export function getFormattedDateSpan(start, end) {
+export function getFormattedDateSpan(start, end, options = {}) {
     const isSameDay = start.hasSame(end, "days");
 
     if (!isSameDay && start.hasSame(end, "month")) {
         // Simplify date-range if an event occurs into the same month (eg. "August 4-5, 2019")
         return start.toFormat("LLLL d") + "-" + end.toFormat("d, y");
     } else {
+        const format = options.sameMonthFormat ?? "DDD";
         return isSameDay
-            ? start.toFormat("DDD")
-            : start.toFormat("DDD") + " - " + end.toFormat("DDD");
+            ? start.toFormat(format)
+            : start.toFormat(format) + " - " + end.toFormat(format);
     }
 }
