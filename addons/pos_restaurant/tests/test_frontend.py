@@ -536,3 +536,9 @@ class TestFrontend(TestFrontendCommon):
         self.start_pos_tour('test_book_and_release_table', login="pos_user")
         order = self.env['pos.order'].search([], limit=1, order='id desc')
         self.assertEqual(order.state, "cancel", "The order should be in cancel state after releasing the table")
+
+    def test_reload_order_line_removed(self):
+        """ This test checks that when a saved order line is removed but not yet synced to the backend,
+            if PoS gets reloaded, the order line gets back
+        """
+        self.start_pos_tour('test_reload_order_line_removed')
