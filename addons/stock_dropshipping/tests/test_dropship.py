@@ -322,6 +322,7 @@ class TestDropship(common.TransactionCase):
         one SOL for P2.
         """
         supplier = self.dropship_product.seller_ids.partner_id
+        supplier.group_rfq = 'never'
         delivery_addr = self.env['res.partner'].create({
             'name': 'Super Address',
             'type': 'delivery',

@@ -240,6 +240,7 @@ class TestCreatePicking(ProductVariantsCommon):
         order. Check the reservation search for stock move of the same procurement group in priority
         even if the stock move are in MTS. """
         partner_demo_customer = self.partner
+        self.partner.group_rfq = 'never'
         final_location = partner_demo_customer.property_stock_customer
         warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
         mto_route = self.env.ref('stock.route_warehouse0_mto')
@@ -274,7 +275,7 @@ class TestCreatePicking(ProductVariantsCommon):
                 {
                     'warehouse_id': warehouse,
                     'reference_ids': ref1,
-                }
+                },
             ),
             self.env['stock.rule'].Procurement(
                 self.product_id_1,
@@ -287,7 +288,7 @@ class TestCreatePicking(ProductVariantsCommon):
                 {
                     'warehouse_id': warehouse,
                     'reference_ids': ref2,
-                }
+                },
             ),
         ])
 
