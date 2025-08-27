@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="sale_order_portal_content_brazil" inherit_id="sale.sale_order_portal_content" primary="True">
-        <!-- hide the taxes th -->
-        <th id="taxes_header" position="replace"/>
-        <!-- hide the taxes td -->
-        <td id="taxes" position="replace"/>
-        <t t-set="current_subtotal" t-value="current_subtotal + line.price_subtotal" position="attributes">
-            <attribute name="t-value">current_subtotal + line.price_total</attribute>
+        <!-- hide the taxes -->
+        <t t-set="display_taxes" position="attributes">
+            <attribute name="t-value">false</attribute>
         </t>
+        <span name="price_subtotal_section" position="attributes">
+            <attribute name="t-out">line._get_section_totals('price_total')</attribute>
+        </span>
+        <span name="price_subtotal_section_grouped" position="attributes">
+            <attribute name="t-out">section_line['price_total']</attribute>
+        </span>
         <span t-field="line.price_subtotal" position="attributes">
             <attribute name="t-field">line.price_total</attribute>
         </span>

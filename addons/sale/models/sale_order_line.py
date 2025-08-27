@@ -316,8 +316,13 @@ class SaleOrderLine(models.Model):
         string="Parent Section Line",
         comodel_name='sale.order.line',
         compute='_compute_parent_id',
+        index='btree_not_null',
         store=True,
     )  # The section or subsection this line belongs to.
+
+    # The lines (not sections) that belong to this section or subsection.
+    child_ids = fields.One2many(comodel_name='sale.order.line', inverse_name='parent_id')
+
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
         compute='_compute_section_visibility_fields',
@@ -1496,33 +1501,32 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
 
-        def is_relevant_line(line_):
-            """Return whether the line is a direct or indirect child of the section."""
-            is_direct_child = line_.parent_id == self and not line_.display_type
-            is_indirect_child = (
-                self.display_type == 'line_section'
-                and line_.parent_id
-                and line_.parent_id.display_type == 'line_subsection'
-                and line_.parent_id.parent_id == self
-            )
-            return is_direct_child or is_indirect_child
-
-        section_lines = self.order_id.order_line.filtered(is_relevant_line)
+        section_lines = (self.child_ids + self.child_ids.child_ids).filtered(lambda l: not l.display_type)
         result = []
         for taxes, lines in groupby(section_lines, key=lambda l: l.tax_ids):
             tax_labels = [tax.tax_label for tax in taxes if tax.tax_label]
             subtotal = sum(l.price_subtotal for l in lines)
+            total = sum(l.price_total for l in lines)
+
             result.append({
                 'name': self.name,
                 'taxes': tax_labels,
                 'price_subtotal': subtotal,
+                'price_total': total,
             })
 
         return result or [{
             'name': self.name,
             'taxes': [],
             'price_subtotal': 0.0,
+            'price_total': 0.0,
         }]
+
+    def _get_section_totals(self, totals_field):
+        """Return the total/subtotal amount sale order lines linked to section."""
+        self.ensure_one()
+        section_lines = self.child_ids + self.child_ids.child_ids
+        return sum(section_lines.mapped(totals_field))
 
     #=== CORE METHODS OVERRIDES ===#
 
