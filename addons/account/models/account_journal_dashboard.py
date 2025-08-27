@@ -1061,6 +1061,34 @@ class AccountJournal(models.Model):
             action['views'] = [[False, 'form']]
         return action
 
+    def open_action_for_validate_moves(self):
+        if not self.env.context.get('action_name'):
+            return False
+        moves = self.env['account.move'].search([
+            ('journal_id', '=', self.id),
+            ('state', '=', 'draft')
+        ]).filtered('line_ids')
+        ctx = dict(self.env.context, active_model='account.journal')
+        wizard_vals = {}
+        if moves:
+            wizard_vals['move_ids'] = [Command.set(moves.ids)]
+            if not self.restrict_mode_hash_table:
+                wizard_vals['force_post'] = True
+
+        wizard = self.env['validate.account.move'].with_context(ctx).create(wizard_vals)
+        if moves:
+            if self.restrict_mode_hash_table:
+                return {
+                    'name': _("Confirm Entries"),
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'validate.account.move',
+                    'res_id': wizard.id,
+                    'view_mode': 'form',
+                    'target': 'new',
+                }
+            wizard.validate_move()
+        return False
+
     def open_action_with_context(self):
         action_name = self.env.context.get('action_name', False)
         if not action_name:

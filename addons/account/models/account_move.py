@@ -5638,6 +5638,37 @@ class AccountMove(models.Model):
             return autopost_bills_wizard
         return False
 
+    @api.model
+    def action_validate_moves(self):
+        """
+        If 'restrict_mode_hash_table' is enabled, open a confirmation wizard; otherwise, validate moves directly.
+        """
+        draft_moves = self.filtered(lambda m: m.state == 'draft' and m.line_ids)
+        if not draft_moves:
+            self.env['validate.account.move'].create({})
+            return False
+
+        hash_moves = draft_moves.filtered('restrict_mode_hash_table')
+        unhash_moves = draft_moves - hash_moves
+        if unhash_moves:
+            self.env['validate.account.move'].create({
+                'move_ids': [Command.set(unhash_moves.ids)],
+                'force_post': True,
+            }).validate_move()
+        if hash_moves:
+            wizard = self.env['validate.account.move'].create({
+                'move_ids': [Command.set(hash_moves.ids)],
+            })
+            return {
+                'name': _("Confirm Entries"),
+                'type': 'ir.actions.act_window',
+                'res_model': 'validate.account.move',
+                'res_id': wizard.id,
+                'view_mode': 'form',
+                'target': 'new',
+            }
+        return False
+
     def js_assign_outstanding_line(self, line_id):
         ''' Called by the 'payment' widget to reconcile a suggested journal item to the present
         invoice.
