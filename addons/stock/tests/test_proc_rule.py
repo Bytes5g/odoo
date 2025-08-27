@@ -603,7 +603,7 @@ class TestProcRule(TransactionCase):
         # above minimum qty => nothing to order
         orderpoint.action_replenish()
         self.assertEqual(orderpoint.qty_forecast, 10.0)
-        orderpoint.action_replenish(force_to_max=True)
+        orderpoint.action_replenish()
         self.assertEqual(orderpoint.qty_forecast, 200.0)
 
     def test_orderpoint_location_archive(self):
