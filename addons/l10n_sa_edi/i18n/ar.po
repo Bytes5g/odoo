@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.4a1+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-07-07 13:26+0000\n"
+"POT-Creation-Date: 2025-08-25 13:57+0000\n"
 "PO-Revision-Date: 2025-08-18 15:21+0400\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -16,6 +16,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: \n"
 "X-Generator: Poedit 3.4.2\n"
+
+#. module: l10n_sa_edi
+#. odoo-python
+#: code:addons/l10n_sa_edi/models/account_edi_format.py:0
+msgid ""
+"\n"
+"                Please set the Identification Scheme as National ID and Identification Number as the respective\n"
+"                number on the Customer, as the Tax Exemption Reason is set either as VATEX-SA-HEA or VATEX-SA-EDU\n"
+"            "
+msgstr ""
+"\n"
+"                يرجى تعيين نوع الهوية إلى 'الهوية الوطنية' ورقم الهوية بالرقم الخاص بالعميل،\n"
+"                حيث أن سبب الإعفاء الضريبي المحدد هو إما VATEX-SA-HEA أو VATEX-SA-EDU\n"
+"            "
 
 #. module: l10n_sa_edi
 #. odoo-python
@@ -56,29 +70,7 @@ msgstr "- يرجى التأكد من أن 'رقم العميل المرجعي' �
 #. module: l10n_sa_edi
 #. odoo-python
 #: code:addons/l10n_sa_edi/models/account_edi_format.py:0
-msgid ""
-"- No Serial Number was assigned for journal %s. A Serial Number is mandatory"
-" in order to generate Certificate Signing Requests (CSR)."
-msgstr ""
-"- لم يتم تعيين رقم تسلسلي للمجلة %s. الرقم التسلسلي إلزامي لإنشاء طلبات "
-"توقيع الشهادة (CSR)."
-
-#. module: l10n_sa_edi
-#. odoo-python
-#: code:addons/l10n_sa_edi/models/account_edi_format.py:0
-msgid ""
-"- Please make sure the 'Customer Reference' contains the sequential number "
-"of the original invoice(s) that the Credit/Debit Note is related to."
-msgstr ""
-"- يرجى التأكد من أن 'رقم العميل المرجعي' يحتوي على الرقم التسلسلي للفاتورة "
-"(الفواتير) الأصلية التي يرتبط بها إشعار الدائنة/الخصم."
-
-#. module: l10n_sa_edi
-#. odoo-python
-#: code:addons/l10n_sa_edi/models/account_edi_format.py:0
-msgid ""
-"- Please make sure the 'ZATCA Reason' for the issuance of the Credit/Debit "
-"Note is specified."
+msgid "- Please make sure the 'ZATCA Reason' for the issuance of the Credit/Debit Note is specified."
 msgstr "- يرجى التأكد من تحديد 'سبب زاتكا' لإصدار الإشعار الدائن/إشعار الخصم."
 
 #. module: l10n_sa_edi
@@ -137,26 +129,6 @@ msgid "<i class=\"fa fa-warning me-2\"/> Warning"
 msgstr "تحذير <i class=\"fa fa-warning me-2\"/> "
 
 #. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<span class=\"fw-bold\">Exchange Rate</span>"
-msgstr "<span class=\"fw-bold\">سعر صرف العملة</span>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<span class=\"fw-bold\">Subtotal</span>"
-msgstr "<span class=\"fw-bold\">الإجمالي الفرعي</span>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<span class=\"fw-bold\">Total</span>"
-msgstr "<span class=\"fw-bold\">الإجمالي</span>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<span class=\"fw-bold\">VAT Amount</span>"
-msgstr "<span class=\"fw-bold\">مبلغ ضريبة القيمة المضافة</span>"
-
-#. module: l10n_sa_edi
 #: model_terms:ir.ui.view,arch_db:l10n_sa_edi.res_config_settings_view_form
 msgid "<span class=\"o_form_label\">Production</span> - Live environment"
 msgstr "<span class=\"o_form_label\">قاعدة بيانات الإنتاج</span> - البيئة الفعلية"
@@ -170,26 +142,6 @@ msgstr "<span class=\"o_form_label\">Sandbox</span> - بيئة تجريبية ش
 #: model_terms:ir.ui.view,arch_db:l10n_sa_edi.res_config_settings_view_form
 msgid "<span class=\"o_form_label\">Simulation</span> - Unique testing environment"
 msgstr "<span class=\"o_form_label\">المحاكاة</span> - بيئة تجريبية فريدة"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<strong>الإجمالي الفرعي بالريال السعودي</strong>"
-msgstr "<strong>الإجمالي الفرعي بالريال السعودي</strong>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<strong>الإجمالي بالريال السعودي</strong>"
-msgstr "<strong>الإجمالي بالريال السعودي</strong>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<strong>سعر الصرف</strong>"
-msgstr "<strong>سعر الصرف</strong>"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "<strong>مبلغ ضريبة القيمة المضافة بالريال السعودي</strong>"
-msgstr "<strong>مبلغ ضريبة القيمة المضافة بالريال السعودي</strong>"
 
 #. module: l10n_sa_edi
 #: model_terms:ir.ui.view,arch_db:l10n_sa_edi.res_config_settings_view_form
@@ -283,6 +235,11 @@ msgid "Companies"
 msgstr "الشركات "
 
 #. module: l10n_sa_edi
+#: model:ir.model,name:l10n_sa_edi.model_base_document_layout
+msgid "Company Document Layout"
+msgstr ""
+
+#. module: l10n_sa_edi
 #: model:ir.model.fields,help:l10n_sa_edi.field_account_journal__l10n_sa_compliance_csid_json
 msgid "Compliance CSID data received from the Compliance CSID API in dumped json format"
 msgstr "بيانات CSID للامتثال التي تم استلامها من الواجهة البرمجية لـ CSID الامتثال بصيغة json"
@@ -347,6 +304,7 @@ msgstr "يحدد ما إذا كانت الضريبة تُحسب كضريبة ا�
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_move_send__display_name
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_tax__display_name
+#: model:ir.model.fields,field_description:l10n_sa_edi.field_base_document_layout__display_name
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_certificate_certificate__display_name
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_l10n_sa_edi_otp_wizard__display_name
@@ -422,6 +380,7 @@ msgstr "تشفير آخر فاتورة مرسلة ليتم إرساله كتشف
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_move_line__id
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_move_send__id
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_account_tax__id
+#: model:ir.model.fields,field_description:l10n_sa_edi.field_base_document_layout__id
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_certificate_certificate__id
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_ir_attachment__id
 #: model:ir.model.fields,field_description:l10n_sa_edi.field_l10n_sa_edi_otp_wizard__id
@@ -704,15 +663,15 @@ msgstr "يُرجى إدخال كلمة المرور لمرة واحدة التي
 
 #. module: l10n_sa_edi
 #. odoo-python
-#: code:addons/l10n_sa_edi/wizard/l10n_sa_edi_otp_wizard.py:0
-msgid "Please provide an OTP to complete the onboarding process"
-msgstr "يرجى تقديم كلمة المرور لمرة واحدة (OTP) لإكمال عملية التسجيل"
+#: code:addons/l10n_sa_edi/models/account_move.py:0
+msgid "Please make sure that the invoice company matches the journal company on all invoices you wish to confirm"
+msgstr "يرجى التأكد من أن الشركة المرتبطة بالفاتورة تطابق الشركة المرتبطة بالدفتر المحاسبي في جميع الفواتير التي ترغب في تأكيدها."
 
 #. module: l10n_sa_edi
 #. odoo-python
-#: code:addons/l10n_sa_edi/models/account_edi_format.py:0
-msgid "Please set the Identification Scheme as National ID and Identification Number as the respective number on the Customer, as the Tax Exemption Reason is set either as VATEX-SA-HEA or VATEX-SA-EDU"
-msgstr "يرجى تعيين نظام التعريف على ”الهوية الوطنية“ ورقم التعريف كالرقم الموجود في سجل العميل، حيث تم تعيين سبب الإعفاء الضريبي ليكون إما VATEX-SA-HEA أو VATEX-SA-EDU."
+#: code:addons/l10n_sa_edi/wizard/l10n_sa_edi_otp_wizard.py:0
+msgid "Please provide an OTP to complete the onboarding process"
+msgstr "يرجى تقديم كلمة المرور لمرة واحدة (OTP) لإكمال عملية التسجيل"
 
 #. module: l10n_sa_edi
 #. odoo-python
@@ -786,7 +745,8 @@ msgid "Set whether the system should use the Production API"
 msgstr "قم بإعداد ما إذا كان على النظام استخدام الواجهة البرمجية للإنتاج أم لا"
 
 #. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
+#. odoo-python
+#: code:addons/l10n_sa_edi/models/account_move.py:0
 msgid "Simplified Tax Invoice"
 msgstr "الفاتورة الضريبية المبسطة"
 
@@ -860,11 +820,6 @@ msgstr "كود سبب الإعفاء (زاتكا)"
 #: model:ir.model.fields.selection,name:l10n_sa_edi.selection__res_partner__l10n_sa_edi_additional_identification_scheme__tin
 msgid "Tax Identification Number"
 msgstr "رقم التعريف الضريبي"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "Tax Invoice"
-msgstr "فاتورة الضريبة"
 
 #. module: l10n_sa_edi
 #: model:ir.model.fields,help:l10n_sa_edi.field_account_bank_statement_line__l10n_sa_edi_chain_head_id
@@ -982,7 +937,6 @@ msgstr "VATEX-SA-34-1 الشحن الدولي للبضائع."
 
 #. module: l10n_sa_edi
 #: model:ir.model.fields.selection,name:l10n_sa_edi.selection__account_tax__l10n_sa_exemption_reason_code__vatex-sa-34-2
-#: model:ir.model.fields.selection,name:l10n_sa_edi.selection__account_tax_template__l10n_sa_exemption_reason_code__vatex-sa-34-2
 msgid "VATEX-SA-34-2 The international transport of Passengers."
 msgstr "VATEX-SA-34-2 المواصلات الدولية للركاب."
 
@@ -1127,13 +1081,3 @@ msgstr "urn:oasis:names:specification:ubl:signature:1"
 #: model_terms:ir.ui.view,arch_db:l10n_sa_edi.export_sa_zatca_ubl_extensions
 msgid "urn:oasis:names:specification:ubl:signature:Invoice"
 msgstr "urn:oasis:names:specification:ubl:signature:Invoice"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "فاتورة ضريبية"
-msgstr "فاتورة ضريبية"
-
-#. module: l10n_sa_edi
-#: model_terms:ir.ui.view,arch_db:l10n_sa_edi.arabic_english_invoice
-msgid "فاتورة ضريبية مبسطة"
-msgstr "فاتورة ضريبية مبسطة"
