@@ -35,7 +35,7 @@ export function patchWithCleanupImg() {
     });
 }
 
-function getSnippetView(snippets) {
+export function getSnippetView(snippets) {
     const { snippet_groups, snippet_custom, snippet_structure, snippet_content } = snippets;
     return `
     <snippets id="snippet_groups" string="Categories">
@@ -50,6 +50,17 @@ function getSnippetView(snippets) {
     <snippets id="snippet_content" string="Inner Content">
         ${(snippet_content || []).join("")}
     </snippets>`;
+}
+
+export function getInnerContent({
+    name,
+    content,
+    keywords = [],
+    imagePreview = "",
+    thumbnail = "",
+}) {
+    keywords = keywords.join(", ");
+    return `<div name="${name}" data-oe-type="snippet" data-oe-snippet-id="456" data-o-image-preview="${imagePreview}" data-oe-thumbnail="${thumbnail}" data-oe-keywords="${keywords}">${content}</div>`;
 }
 
 /**
@@ -434,6 +445,9 @@ export function createTestSnippets({ snippets: snippetConfigs = [], withName = f
         return snippet;
     });
 }
+
+export const dummyBase64Img =
+    "data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAAUA\n        AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO\n            9TXL0Y4OHwAAAABJRU5ErkJggg==";
 
 export async function setupHTMLBuilderWithDummySnippet(content) {
     const snippetEl = `<section class="s_test" data-snippet="s_test" data-name="Test">

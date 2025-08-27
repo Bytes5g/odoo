@@ -1,24 +1,21 @@
 import { expect, test } from "@odoo/hoot";
 import { xml } from "@odoo/owl";
-import {
-    defineWebsiteModels,
-    setupWebsiteBuilder,
-    addOption,
-    getSnippetStructure,
-    getInnerContent,
-    getSnippetView,
-    dummyBase64Img,
-    addPlugin,
-    addActionOption,
-    waitForSnippetDialog,
-} from "@website/../tests/builder/website_helpers";
 import { contains, onRpc } from "@web/../tests/web_test_helpers";
 import { animationFrame, Deferred, queryText, tick, waitFor } from "@odoo/hoot-dom";
 import { undo } from "@html_editor/../tests/_helpers/user_actions";
 import { Plugin } from "@html_editor/plugin";
 import { BuilderAction } from "@html_builder/core/builder_action";
-
-defineWebsiteModels();
+import {
+    addBuilderAction,
+    addBuilderOption,
+    addBuilderPlugin,
+    dummyBase64Img,
+    getInnerContent,
+    getSnippetStructure,
+    getSnippetView,
+    setupHTMLBuilder,
+    waitForSnippetDialog,
+} from "@html_builder/../tests/helpers";
 
 const dummySnippet = `
     <section data-name="Dummy Section" data-snippet="s_dummy">
@@ -38,7 +35,7 @@ const dummySnippet = `
 `;
 
 test("Use the sidebar 'remove' buttons", async () => {
-    await setupWebsiteBuilder(dummySnippet);
+    await setupHTMLBuilder(dummySnippet);
 
     const removeSectionSelector =
         ".o_customize_tab .options-container > div:contains('Dummy Section') button.oe_snippet_remove";
@@ -62,7 +59,7 @@ test("Use the sidebar 'remove' buttons", async () => {
 });
 
 test("Use the sidebar 'clone' buttons", async () => {
-    await setupWebsiteBuilder(dummySnippet);
+    await setupHTMLBuilder(dummySnippet);
 
     const cloneSectionSelector =
         ".o_customize_tab .options-container > div:contains('Dummy Section') button.oe_snippet_clone";
@@ -83,7 +80,7 @@ test("Use the sidebar 'clone' buttons", async () => {
 });
 
 test("Use the sidebar 'save snippet' buttons", async () => {
-    addOption({
+    addBuilderOption({
         selector: "a.btn",
         template: xml`<BuilderButton classAction="'dummy-class'"/>`,
     });
@@ -116,7 +113,7 @@ test("Use the sidebar 'save snippet' buttons", async () => {
         snippet_content: [getInnerContent(innerContentDesc)],
         snippet_custom: [],
     };
-    await setupWebsiteBuilder(dummySnippet, { snippets });
+    await setupHTMLBuilder(dummySnippet, { snippets });
 
     onRpc("ir.ui.view", "save_snippet", ({ kwargs }) => {
         let { name, arch, snippet_key, thumbnail_url } = kwargs;
@@ -188,7 +185,7 @@ test("Use the sidebar 'create anchor' buttons", async () => {
             <p>test<p>
         </section>
     `;
-    await setupWebsiteBuilder(websiteContent);
+    await setupHTMLBuilder(websiteContent);
     const anchorSelector =
         ".o_customize_tab .options-container > div:contains('Dummy Section') button.oe_snippet_anchor";
     const notificationContentSelector = ".o_notification_manager .o_notification_content";
@@ -242,7 +239,7 @@ test("Use the sidebar 'create anchor' buttons", async () => {
 });
 
 test("Clicking on the options container title selects the corresponding element", async () => {
-    await setupWebsiteBuilder(dummySnippet);
+    await setupHTMLBuilder(dummySnippet);
 
     await contains(":iframe .col-lg-7").click();
     await animationFrame();
@@ -255,7 +252,7 @@ test("Clicking on the options container title selects the corresponding element"
 });
 
 test("Show the overlay preview when hovering an options container", async () => {
-    await setupWebsiteBuilder(dummySnippet);
+    await setupHTMLBuilder(dummySnippet);
 
     await contains(":iframe .col-lg-7").click();
     expect(".overlay .o_overlay_options:not(.d-none)").toHaveCount(1);
@@ -297,9 +294,9 @@ test("applying option container button should wait for actions in progress", asy
             ];
         }
     }
-    addPlugin(TestPlugin);
+    addBuilderPlugin(TestPlugin);
     const customActionDef = new Deferred();
-    addActionOption({
+    addBuilderAction({
         customAction: class extends BuilderAction {
             static id = "customAction";
             load() {
@@ -310,12 +307,12 @@ test("applying option container button should wait for actions in progress", asy
             }
         },
     });
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<BuilderButton action="'customAction'"/>`,
     });
 
-    const { getEditableContent, getEditor } = await setupWebsiteBuilder(`
+    const { getEditableContent, getEditor } = await setupHTMLBuilder(`
         <div class="test-options-target o-paragraph">plop</div>
     `);
     const editor = getEditor();
