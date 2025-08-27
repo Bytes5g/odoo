@@ -3,6 +3,7 @@ import { rpc } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
 import { AutoComplete } from "@web/core/autocomplete/autocomplete";
 import { patch } from "@web/core/utils/patch";
+import { getCSSVariableValue } from "@html_editor/utils/formatting";
 import { useChildRef } from "@web/core/utils/hooks";
 import wUtils from "@website/js/utils";
 import { useEffect } from "@odoo/owl";
@@ -125,7 +126,58 @@ patch(LinkPopover.prototype, {
         }
         return choices;
     },
+    computeColorsData() {
+        const linkEl = this.props.linkElement;
+        if (!this.props.allowCustomStyle) {
+            return super.computeColorsData();
+        }
 
+        const getClosestComboNum = (el) => {
+            let current = el;
+            let lastMatch = null;
+
+            // walk upwards until <html>
+            while (current) {
+                const ccClass = Array.from(current.classList || []).find((cls) =>
+                    /^o_cc\d+$/.test(cls)
+                );
+                if (ccClass) {
+                    lastMatch = ccClass.replace("o_cc", "");
+                }
+                current = current.parentElement;
+            }
+            return lastMatch || "1"; // select the first preset by default
+        };
+
+        const comboNum = getClosestComboNum(linkEl);
+        const rootStyles = window.top.getComputedStyle(window.top.document.documentElement);
+        const getVar = (key) =>
+            getCSSVariableValue(`hb-cp-o-cc${comboNum}-${key}`, rootStyles).replace(/^'|'$/g, "");
+
+        const colors = super.computeColorsData();
+
+        // Update primary button
+        const primaryIdx = colors.findIndex(c => c.type === "primary");
+        if (primaryIdx !== -1) {
+            colors[primaryIdx] = {
+                ...colors[primaryIdx],
+                className: "btn btn-sm",
+                style: `background-color: ${getVar("btn-primary")}; color: ${getVar("btn-primary-text")};`,
+            };
+        }
+
+        // Update secondary button
+        const secondaryIdx = colors.findIndex(c => c.type === "secondary");
+        if (secondaryIdx !== -1) {
+            colors[secondaryIdx] = {
+                ...colors[secondaryIdx],
+                className: "btn btn-sm",
+                style: `background-color: ${getVar("btn-secondary")}; color: ${getVar("btn-secondary-text")};`,
+            };
+        }
+
+        return colors;
+    },
     onSelect(value) {
         this.state.url = value;
         this.onChange();
