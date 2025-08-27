@@ -47,12 +47,27 @@ SUPPORTED_FONT_EXTENSIONS = ['ttf', 'woff', 'woff2', 'otf']
 
 
 class QueryURL:
-    def __init__(self, path='', path_args=None, **args):
+    def __init__(self, path='', path_args=None, query_falsy_kw=False, **args):
+        """Initialize a query URL builder.
+
+        :param str path: default URL base path
+        :param list[str]|None path_args: default list of argument names for building the additional path segments
+        :param bool query_falsy_kw: whether falsy (except None, [], set()) arguments must be turned in query parameters
+        :param dict args: default names and values for constructing query parameters and path segments
+        """
         self.path = path
         self.args = args
         self.path_args = OrderedSet(path_args or [])
+        self.query_falsy_kw = query_falsy_kw
 
     def __call__(self, path=None, path_args=None, **kw):
+        """Build a URL from initialization defaults and provided parameters.
+
+        :param str|None path: override of the default URL base path
+        :param list[str]|None path_args: override of the default list of argument names for path segments
+        :param dict kw: override of the default names and values (default ones will be used for those not provided)
+        :return str: URL
+        """
         path_prefix = path or self.path
         path = ''
         for key, value in self.args.items():
@@ -66,13 +81,13 @@ class QueryURL:
                     paths[key] = slug(value)
                 else:
                     paths[key] = "%s" % value
-            elif value:
-                if isinstance(value, (list, set)):
+            elif isinstance(value, (list, set)):
+                if value:
                     fragments.append(
                         werkzeug.urls.url_encode([(key, item) for item in value if item])
                     )
-                else:
-                    fragments.append(werkzeug.urls.url_encode([(key, value)]))
+            elif value or (self.query_falsy_kw and value is not None):  # Exclude None as url_encode remove them
+                fragments.append(werkzeug.urls.url_encode([(key, value)]))
         for key in path_args:
             value = paths.get(key)
             if value is not None:
