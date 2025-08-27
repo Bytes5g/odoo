@@ -48,7 +48,7 @@ class StockRule(models.Model):
         for procurement, rule in procurements:
             company_id = rule.company_id or procurement.company_id
 
-            res = self._resolve_order_supplier_and_partner(company_id, procurement)
+            res = self._resolve_order_supplier_or_partner(company_id, procurement)
             if res is None:
                 continue  # Skip PO creation without blocking user
             supplier, procurement_partner = res
@@ -320,12 +320,17 @@ class StockRule(models.Model):
             res['purchase_line_id'], res['partner_id'] = move_to_copy._get_purchase_line_and_partner_from_chain()
         return res
 
-    def _resolve_order_supplier_and_partner(self, company_id, procurement):
-        supplier, procurement_partner = False, False
+    def _resolve_order_supplier_or_partner(self, company_id, procurement):
+        """ Finds the best partner to attach PO to (ie the vendor at PO level not line level),
+            which can be a supplier or a partner. Returns None and cancel PO if neither is found. """
+        supplier = False
         if procurement.values.get('supplierinfo_id'):
             supplier = procurement.values['supplierinfo_id']
         elif procurement.values.get('orderpoint_id') and procurement.values['orderpoint_id'].supplier_id:
             supplier = procurement.values['orderpoint_id'].supplier_id
+            if not supplier:
+                msg = _('There is no vendors to generate the purchase order for product %s. Go on the product form and add at least one vendor.', procurement.product_id.display_name)
+                raise ProcurementException([(procurement, msg)])
         else:
             procurement_date_planned = fields.Datetime.from_string(procurement.values['date_planned'])
             supplier = self._pick_supplier(
@@ -337,12 +342,9 @@ class StockRule(models.Model):
                 date_planned=max(procurement_date_planned.date(), fields.Date.today()),
                 params={"force_uom": procurement.values.get('force_uom')},
             )
-            procurement_partner = procurement.values.get('procurement_partner') or supplier.partner_id
 
-        if not supplier and self.env.context.get('from_orderpoint'):
-            msg = _('There is no vendors to generate the purchase order for product %s. Go on the product form and add at least one vendor.', procurement.product_id.display_name)
-            raise ProcurementException([(procurement, msg)])
-        elif not (supplier or procurement_partner):
+        procurement_partner = procurement.values.get('procurement_partner') or supplier.partner_id
+        if not (supplier or procurement_partner):
             # If no supplier or procurement_partner, we cannot create a PO, but don't want to block SO
             moves = procurement.values.get('move_dest_ids') or self.env['stock.move']
             if moves.propagate_cancel:
@@ -354,14 +356,13 @@ class StockRule(models.Model):
         return supplier, procurement_partner
 
     def _pick_supplier(self, company, product_id, partner_id=False, qty=None, uom_id=False, date_planned=None, params=False):
-        """ Flex find best supplier, dropping constraints (eg. min_qty, date_planned) progressievely, except partner_id"""
+        """ Flex find best supplier, dropping constraints (eg. min_qty, uom ...) progressively, except partner_id """
         product = product_id.with_company(company)
         supplier = product._select_seller(partner_id=partner_id, quantity=qty, date=date_planned, uom_id=uom_id, params=params) or \
                    product._select_seller(partner_id=partner_id, quantity=None, date=date_planned, uom_id=uom_id, params=params) or \
                    product._select_seller(partner_id=partner_id, quantity=None, uom_id=uom_id, params=params) or \
                    product._select_seller(partner_id=partner_id, quantity=None, params=params) or \
                    product._select_seller(partner_id=partner_id, quantity=None)
-
         if not supplier and not partner_id:  # Last fallback, also matching expired pricelists
             supplier = product._select_seller(quantity=None) or product._prepare_sellers()[:1]
         return supplier
