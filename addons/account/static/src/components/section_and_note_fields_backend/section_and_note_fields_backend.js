@@ -73,6 +73,9 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     static props = [
         ...super.props,
         "aggregatedFields",
+        "subsections",
+        "hidePrices",
+        "hideComposition",
     ];
 
     /**
@@ -88,11 +91,6 @@ export class SectionAndNoteListRenderer extends ListRenderer {
             (editedRecord) => this.focusToName(editedRecord),
             () => [this.editedRecord]
         );
-    }
-
-    get canAddSubSection() {
-        const selection = new Map(this.props.list.fields.display_type.selection);
-        return selection.has(DISPLAY_TYPES.SUBSECTION);
     }
 
     get disabledMoveDownItemTooltip() {
@@ -465,12 +463,18 @@ export class SectionAndNoteFieldOne2Many extends X2ManyField {
     static props = {
         ...super.props,
         aggregatedFields: Array,
+        hideComposition: Boolean,
+        hidePrices: Boolean,
+        subsections: Boolean,
     };
 
     get rendererProps() {
         const rp = super.rendererProps;
         if (this.props.viewMode === "list") {
             rp.aggregatedFields = this.props.aggregatedFields;
+            rp.hideComposition = this.props.hideComposition;
+            rp.hidePrices = this.props.hidePrices;
+            rp.subsections = this.props.subsections;
         }
         return rp;
     }
@@ -503,6 +507,9 @@ export const sectionAndNoteFieldOne2Many = {
             aggregatedFields: staticInfo.attrs.aggregated_fields
                 ? staticInfo.attrs.aggregated_fields.split(/\s*,\s*/)
                 : [],
+            hideComposition: staticInfo.options?.hide_composition ?? false,
+            hidePrices: staticInfo.options?.hide_prices ?? false,
+            subsections: staticInfo.options?.subsections ?? false,
         };
     },
 };
