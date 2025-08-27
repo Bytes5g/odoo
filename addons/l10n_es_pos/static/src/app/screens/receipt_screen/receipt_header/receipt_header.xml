@@ -3,7 +3,7 @@
     <t t-name="ReceiptHeader" t-inherit="point_of_sale.ReceiptHeader" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('pos-receipt-contact')]//div" position="before">
             <t t-set="isSimplifiedInvoice" t-value="order.is_l10n_es_simplified_invoice"/>
-            <t t-if="order.config.is_spanish">
+            <t t-if="order.config.use_spanish">
                 <t t-if="isSimplifiedInvoice">
                     <div>Simplified invoice</div>
                     <div class="simplified-invoice-number" t-esc="order.invoice_name" />
@@ -16,7 +16,7 @@
         </xpath>
         <xpath expr="//div[hasclass('pos-receipt-contact')]" position="inside">
             <t t-set="partner" t-value="order.partner_id"/>
-            <t t-if="order.config.is_spanish and partner and partner.id !== order.config.simplified_partner_id.id">
+            <t t-if="order.config.use_spanish and partner and partner.id !== order.config.simplified_partner_id.id">
                 <div>Customer: <t t-esc="partner.name" /></div>
                 <t t-set="default_vat_label">Tax ID</t>
                 <div t-if="partner.vat"><t t-esc="order.company.country_id?.vat_label || default_vat_label"/>: <t t-esc="partner.vat" /></div>

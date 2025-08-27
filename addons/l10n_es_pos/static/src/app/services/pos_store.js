@@ -4,7 +4,7 @@ import { PosStore } from "@point_of_sale/app/services/pos_store";
 patch(PosStore.prototype, {
     _getCreateOrderContext(orders, options) {
         let context = super._getCreateOrderContext(...arguments);
-        if (this.config.is_spanish) {
+        if (this.config.use_spanish) {
             const noOrderRequiresInvoicePrinting = orders.every(
                 (order) => !order.to_invoice && order.data.is_l10n_es_simplified_invoice
             );
