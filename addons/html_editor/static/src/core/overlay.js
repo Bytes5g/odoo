@@ -146,8 +146,41 @@ export class EditorOverlay extends Component {
         if (this.env.isSmall) {
             return;
         }
+        overlayElement.style.visibility = this.shouldBeVisible(overlayElement, solution, container)
+            ? "visible"
+            : "hidden";
+    }
+
+    /**
+     * @param {HTMLElement} overlayElement
+     * @param {Object} solution
+     * @param {HTMLElement} container
+     */
+    shouldBeVisible(overlayElement, solution, container) {
         const containerRect = container.getBoundingClientRect();
-        overlayElement.style.visibility = solution.top >= containerRect.top ? "visible" : "hidden";
+        const overflowsTop = solution.top < containerRect.top;
+        const overflowsBottom = solution.top + overlayElement.offsetHeight > containerRect.bottom;
+        const canFlip = this.props.positionOptions?.flip ?? true;
+        if (overflowsTop) {
+            if (overflowsBottom) {
+                // Overlay is bigger than the cointainer. Hiding it would it
+                // make always invisible.
+                return true;
+            }
+            if (solution.direction === "top" && canFlip) {
+                // Scrolling down will make overlay eventually flip and no longer overflow
+                return true;
+            }
+            return false;
+        }
+        if (overflowsBottom) {
+            if (solution.direction === "bottom" && canFlip) {
+                // Scrolling up will make overlay eventually flip and no longer overflow
+                return true;
+            }
+            return false;
+        }
+        return true;
     }
 }
 
