@@ -2557,7 +2557,9 @@ class TestMailGatewayReplies(MailGatewayCommon):
                     self.alias.alias_full_name,
                     subject='Gateway Creation',
                 )
-            record.with_user(self.user_admin).message_subscribe(partner_ids=self.user_employee.partner_id.ids)
+            record.with_user(self.user_admin).write({
+                'user_id': self.user_employee,
+            })
             self.assertEqual(len(self._new_msgs), 1)
 
             with self.mock_mail_gateway(), self.mock_mail_app():

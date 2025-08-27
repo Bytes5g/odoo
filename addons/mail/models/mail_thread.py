@@ -3244,12 +3244,17 @@ class MailThread(models.AbstractModel):
         )
 
         recipients_data = self._notify_get_recipients(message, msg_vals=msg_vals, **kwargs)
-        if not recipients_data:
-            return recipients_data
         # cache data fetched by manual query to avoid extra queries when reading user.partner_id
         uid2pid = {r['uid']: r['id'] for r in recipients_data if r['uid']}
         users = self.env['res.users'].browse(uid2pid)
         users._fields['partner_id']._insert_cache(users, uid2pid.values())
+
+        # check for automated content (OOO)
+        self._notify_thread_with_out_of_office(message, recipients_data, msg_vals=msg_vals, **kwargs)
+
+        if not recipients_data:
+            return recipients_data
+
         # if scheduled for later: add in queue instead of generating notifications
         scheduled_date = self._is_notification_scheduled(kwargs.pop('scheduled_date', None))
         if scheduled_date:
@@ -3265,8 +3270,6 @@ class MailThread(models.AbstractModel):
             self._notify_thread_by_inbox(message, recipients_data, msg_vals=msg_vals, **kwargs)
             self._notify_thread_by_email(message, recipients_data, msg_vals=msg_vals, **kwargs)
             self._notify_thread_by_web_push(message, recipients_data, msg_vals=msg_vals, **kwargs)
-            # check for automated content (OOO)
-            self._notify_thread_with_out_of_office(message, recipients_data, msg_vals=msg_vals, **kwargs)
 
         return recipients_data
 
@@ -4294,11 +4297,13 @@ class MailThread(models.AbstractModel):
                 r['uid'] and not r['share']
             )
         ]
+        additional_users_su = self._notify_thread_with_out_of_office_get_additional_users(message, recipients_data, msg_vals=msg_vals, **kwargs)
         ooo_users = self.env['res.users'].sudo()
-        if internal_uids:
-            users = self.env['res.users'].sudo().browse(internal_uids)
+        users = self.env['res.users'].sudo().browse(internal_uids) | additional_users_su
+        if users:
             users.fetch(['is_out_of_office'])
             ooo_users = users.filtered(lambda u: u.is_out_of_office and not is_html_empty(u.out_of_office_message))
+        print('ooo_users', ooo_users)
         if not ooo_users:
             return ooo_messages
 
@@ -4336,6 +4341,29 @@ class MailThread(models.AbstractModel):
                 subtype_id=self.env.ref('mail.mt_comment').id,  # TDE check: note ? but what about portal / internal ?
             )
         return ooo_messages
+
+    def _notify_thread_with_out_of_office_get_additional_users(self, message, recipients_data, msg_vals=False, **kwargs):
+        # additional users that should warn even if not directly pinged
+        # - record responsible
+        # - parent message author
+        pids = msg_vals['partner_ids'] if 'partner_ids' in (msg_vals or {}) else message.partner_ids.ids
+        additional_users_su = self.env['res.users'].sudo().browse()
+        if self and 'user_id' in self:
+            additional_users_su += self.user_id.sudo()
+
+        parent_msg = self.env['mail.message'].sudo().browse()
+        if msg_vals.get('parent_id'):
+            parent_msg = self.env['mail.message'].sudo().browse(msg_vals['parent_id'])
+        elif 'parent_id' not in msg_vals:
+            parent_msg = message.parent_id
+        if parent_msg:
+            parent_author = parent_msg.author_id and parent_msg.author_id.active and not parent_msg.author_id.partner_share
+            if parent_author.id not in pids:
+                additional_users_su |= parent_author.main_user_id
+
+        print('parent_msg', parent_msg, parent_msg.body, parent_msg.author_id)
+        print('additional_users_su', additional_users_su, additional_users_su.mapped('name'))
+        return additional_users_su
 
     # Notify tools and helpers
     # ------------------------------------------------------------
