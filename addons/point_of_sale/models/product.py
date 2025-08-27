@@ -276,6 +276,15 @@ class ProductAttribute(models.Model):
         loaded_attribute_ids = {ptal['attribute_id'] for ptal in data['product.template.attribute.line']['data']}
         return [('id', 'in', list(loaded_attribute_ids))]
 
+    def _load_pos_data(self, data):
+        domain = self._load_pos_data_domain(data)
+        fields = self._load_pos_data_fields(data['pos.config']['data'][0]['id'])
+        loading_fields = [f for f in fields if f not in ('template_value_ids', 'attribute_line_ids')]
+        return {
+            'data': self.search_read(domain, loading_fields, load=False) if domain is not False else [],
+            'fields': fields,
+        }
+
 
 class ProductAttributeCustomValue(models.Model):
     _name = 'product.attribute.custom.value'
