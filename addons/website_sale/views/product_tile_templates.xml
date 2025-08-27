@@ -194,7 +194,7 @@
                     </t>
                 </div>
             </div>
-            <div class="o_wsale_product_sub justify-content-between gap-2">
+            <div name="o_wsale_product_sub" class="o_wsale_product_sub justify-content-between gap-2">
                 <!-- Price(s) -->
                 <t t-if="product_price" t-out="product_price"/>
                 <t t-else="">
@@ -230,8 +230,6 @@
                     <t t-else="" t-call="website_sale.shop_product_buttons"/>
                 </div>
             </div>
-            <!-- Extra actions (wishlist remove, ...) -->
-            <t t-if="extra_actions" t-out="extra_actions"/>
         </div>
     </form>
 </template>

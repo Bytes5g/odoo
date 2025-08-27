@@ -44,6 +44,19 @@
         </t>
     </template>
 
+    <template id="website_sale_wishlist.products_item" inherit_id="website_sale.products_item">
+        <xpath expr="//div[@name='o_wsale_product_sub']" position="after">
+            <button
+                t-if="wish"
+                type="button"
+                class="btn btn-light o_wish_rm z-3 rounded-pill lh-1"
+                title="Remove from wishlist"
+            >
+                <i class="oi oi-close" role="presentation"/>
+            </button>
+        </xpath>
+    </template>
+
     <template id="product_cart_lines" inherit_id="website_sale.cart_lines" active="True">
         <xpath expr="//div[@name='o_wsale_cart_line_button_container']/a" position="after">
             <t t-if="line._is_sellable()">
@@ -365,15 +378,6 @@
                                                     <span class="o_label small ms-1">Add to Cart</span>
                                                 </button>
                                             </div>
-                                        </t>
-                                        <t t-set="extra_actions">
-                                            <button t-if="wishes and wish.product_id.product_tmpl_id == product"
-                                                type="button"
-                                                class="btn btn-light o_wish_rm z-3 rounded-pill lh-1"
-                                                title="Remove from wishlist"
-                                            >
-                                                <i class="oi oi-close" role="presentation"/>
-                                            </button>
                                         </t>
                                     </t>
                                 </article>
