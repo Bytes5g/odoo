@@ -5,7 +5,7 @@ import { _t } from "@web/core/l10n/translation";
 export class Notification extends Record {
     static id = "id";
     /** @type {Object.<number, import("models").Notification>} */
-    static records = {};
+    static records;
     /** @returns {import("models").Notification} */
     static get(data) {
         return super.get(data);

@@ -7,7 +7,7 @@ export class Failure extends Record {
     static nextId = markRaw({ value: 1 });
     static id = "id";
     /** @type {Object.<number, import("models").Failure>} */
-    static records = {};
+    static records;
     /** @returns {import("models").Failure} */
     static get(data) {
         return super.get(data);

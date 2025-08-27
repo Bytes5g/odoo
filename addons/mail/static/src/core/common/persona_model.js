@@ -16,7 +16,7 @@ import { debounce } from "@web/core/utils/timing";
 export class Persona extends Record {
     static id = AND("type", "id");
     /** @type {Object.<number, import("models").Persona>} */
-    static records = {};
+    static records;
     /** @returns {import("models").Persona} */
     static get(data) {
         return super.get(data);

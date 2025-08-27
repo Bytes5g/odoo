@@ -4,7 +4,7 @@ import { Deferred } from "@web/core/utils/concurrency";
 export class RtcSession extends Record {
     static id = "id";
     /** @type {Object.<number, import("models").RtcSession>} */
-    static records = {};
+    static records;
     static awaitedRecords = new Map();
     /** @returns {import("models").RtcSession} */
     static get(data) {

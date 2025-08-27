@@ -140,7 +140,7 @@ export class Store extends Record {
                     const record = RHD_QUEUE.keys().next().value;
                     RHD_QUEUE.delete(record);
                     record._[IS_DELETED_SYM] = true;
-                    delete record.Model.records[record.localId];
+                    delete record.Model._records[record.localId];
                     this.recordByLocalId.delete(record.localId);
                 }
             }

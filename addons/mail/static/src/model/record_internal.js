@@ -10,6 +10,7 @@ import { RecordUses } from "./record_uses";
 export class RecordInternal {
     [IS_RECORD_SYM] = true;
     [IS_DELETED_SYM] = false;
+    [IS_DELETING_SYM] = false;
     // Note: state of fields in Maps rather than object is intentional for improved performance.
     /**
      * For computed field, determines whether the field is computing its value.
@@ -150,7 +151,7 @@ export class RecordInternal {
     }
 
     requestCompute(record, fieldName, { force = false } = {}) {
-        if (record._[IS_DELETING_SYM]) {
+        if (!record.exists()) {
             return;
         }
         const Model = record.Model;
@@ -169,7 +170,7 @@ export class RecordInternal {
         }
     }
     requestSort(record, fieldName, { force } = {}) {
-        if (record._[IS_DELETING_SYM]) {
+        if (!record.exists()) {
             return;
         }
         const Model = record.Model;

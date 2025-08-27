@@ -5,7 +5,7 @@ import { _t } from "@web/core/l10n/translation";
 export class ScheduledMessage extends Record {
     static id = "id";
     /** @type {Object.<number, import("models").ScheduledMessage>} */
-    static records = {};
+    static records;
     /** @returns {import("models").ScheduledMessage} */
     static get(data) {
         return super.get(data);
@@ -65,14 +65,14 @@ export class ScheduledMessage extends Record {
             action = await this.store.env.services.orm.call(
                 "mail.scheduled.message",
                 "open_edit_form",
-                [this.id],
+                [this.id]
             );
         } catch {
             this.notifyAlreadySent();
             return;
         }
         return new Promise((resolve) =>
-            this.store.env.services.action.doAction(action, { onClose: resolve }),
+            this.store.env.services.action.doAction(action, { onClose: resolve })
         );
     }
 
@@ -87,7 +87,9 @@ export class ScheduledMessage extends Record {
      */
     async send() {
         try {
-            await this.store.env.services.orm.call("mail.scheduled.message", "post_message", [this.id]);
+            await this.store.env.services.orm.call("mail.scheduled.message", "post_message", [
+                this.id,
+            ]);
         } catch {
             // already sent (by someone else or by cron)
             return;
