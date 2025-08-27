@@ -320,16 +320,10 @@ class SaleOrderLine(models.Model):
     )  # The section or subsection this line belongs to.
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
-        compute='_compute_section_visibility_fields',
-        store=True,
-        readonly=False,
         copy=True,
     )  # Whether this section's lines' prices will be hidden in reports and in the portal.
     collapse_composition = fields.Boolean(
         string="Collapse Composition",
-        compute='_compute_section_visibility_fields',
-        store=True,
-        readonly=False,
         copy=True,
     )  # Whether this section's lines will be hidden in reports and in the portal.
 
@@ -1209,20 +1203,6 @@ class SaleOrderLine(models.Model):
                 else:  # Product/Note lines
                     # Link to the current subsection or fall back to the current section.
                     line.parent_id = current_subsection or current_section
-
-    @api.depends('parent_id', 'display_type')
-    def _compute_section_visibility_fields(self):
-        for line in self:
-            if line.display_type == 'line_section':
-                continue  # Don't recompute when moving sections around.
-            elif line.display_type == 'line_subsection':
-                line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
-                line.collapse_composition = (
-                    line.collapse_composition or line.parent_id.collapse_composition
-                )
-            else:  # Product/Note lines
-                line.collapse_prices = line.parent_id.collapse_prices
-                line.collapse_composition = line.parent_id.collapse_composition
 
     #=== CONSTRAINT METHODS ===#
 

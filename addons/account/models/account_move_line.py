@@ -339,12 +339,10 @@ class AccountMoveLine(models.Model):
     collapse_composition = fields.Boolean(
         string="Hide Composition",
         help="If checked, the lines below this section will not be displayed in reports and portal.",
-        compute="_compute_section_visibility_fields", store=True, readonly=False,
     )
     collapse_prices = fields.Boolean(
         string="Hide Prices",
         help="If checked, the prices of the lines below this section will not be displayed in reports and portal.",
-        compute="_compute_section_visibility_fields", store=True, readonly=False,
     )
     parent_id = fields.Many2one(
         'account.move.line',
@@ -1218,15 +1216,6 @@ class AccountMoveLine(models.Model):
                     line.parent_id = last_sub or last_section or False
                 else:
                     line.parent_id = False
-
-    @api.depends('parent_id')
-    def _compute_section_visibility_fields(self):
-        for line in self:
-            if line.display_type in ('line_section', 'line_subsection'):
-                continue
-
-            line.collapse_prices = line.parent_id.collapse_prices
-            line.collapse_composition = line.parent_id.collapse_composition
 
     def _search_parent_id(self, operator, value):
         return [('id', operator, value)]
