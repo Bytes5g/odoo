@@ -35,6 +35,8 @@ export class SelectMany2X extends Component {
             element: { type: Object, shape: { id: [Number, String], "*": true } },
         },
         select: Function,
+        preview: { type: Function, optional: true },
+        revert: { type: Function, optional: true },
         closeOnEnterKey: { type: Boolean, optional: true },
         message: { type: String, optional: true },
         create: { type: Function, optional: true },
@@ -107,5 +109,8 @@ export class SelectMany2X extends Component {
     async onInput(searchValue) {
         this.search(searchValue);
         this.state.nameToCreate = (await this.canCreate(searchValue)) ? searchValue : "";
+    }
+    onActivate(value) {
+        value == undefined ? this.props.revert?.() : this.props.preview?.(value);
     }
 }
