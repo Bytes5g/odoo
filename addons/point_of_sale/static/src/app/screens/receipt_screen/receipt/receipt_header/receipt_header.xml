@@ -16,6 +16,36 @@
                 <div t-if="order?.getCashierName() and (!order.preset_id or order.preset_id.identification === 'name')" class="cashier">
                     <div>Served by: <t t-esc="order.getCashierName()" /></div>
                 </div>
+<<<<<<< 9e8d5cf60c97cddca75891b55bcdbe9d0aab1009
+||||||| f337573ffc2642524b50608e2990270c69e8e547
+                <div t-if="order.preset_id?.identification !== 'none'">
+                    <div>--------------------------------</div>
+                    <t t-if="order.preset_id?.identification === 'name'"> Takeout for: <t t-esc="order.floatingOrderName" /><br/></t>
+                    <t t-elif="order.preset_id?.identification === 'address'"> Delivery to: <t t-esc="order.floatingOrderName" /><br/>
+                        <span t-foreach="partnerAddress" t-as="line" t-key="line_index">
+                            <t t-esc="line"/><br/>
+                        </span>
+                    </t>
+                    <t t-if="order.presetDateTime" t-out="order.presetDateTime" />
+                </div>
+            </div>
+            <div t-if="order.tracking_number">
+                <span class="tracking-number fs-1" t-esc="order.tracking_number" />
+=======
+                <div t-if="order.preset_id?.identification !== 'none'">
+                    <div>--------------------------------</div>
+                    <t t-if="order.preset_id?.identification === 'name'"> Takeout for: <t t-esc="order.floatingOrderName" /><br/></t>
+                    <t t-elif="order.preset_id?.identification === 'address'"> Delivery to: <t t-esc="order.floatingOrderName" /><br/>
+                        <span t-foreach="partnerAddress" t-as="line" t-key="line_index">
+                            <t t-esc="line"/><br/>
+                        </span>
+                    </t>
+                    <t t-if="order.presetDateTime" t-out="order.presetDateTime" />
+                </div>
+            </div>
+            <div t-if="order.tracking_number and order.config.displayTrackingNumber">
+                <span class="tracking-number fs-1" t-esc="order.tracking_number" />
+>>>>>>> d42b8947a09bc734b9ef27929dec605891dc5e3d
             </div>
         </div>
         <div t-if="order?.presetDateTime" class="pt-2">
