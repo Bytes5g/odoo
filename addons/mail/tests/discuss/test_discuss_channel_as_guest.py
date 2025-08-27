@@ -1,12 +1,13 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo.addons.mail.tests.common import mail_new_test_user
+from odoo import fields
+from odoo.addons.mail.tests.common import mail_new_test_user, MailCase
 from odoo.tests.common import tagged
 from odoo.addons.base.tests.common import HttpCaseWithUserPortal, HttpCaseWithUserDemo
 
 
 @tagged("post_install", "-at_install", "is_tour")
-class TestMailPublicPage(HttpCaseWithUserPortal, HttpCaseWithUserDemo):
+class TestMailPublicPage(HttpCaseWithUserPortal, HttpCaseWithUserDemo, MailCase):
     """Checks that the invite page redirects to the channel and that all
     modules load correctly on the welcome and channel page when authenticated as various users"""
 
@@ -112,3 +113,61 @@ class TestMailPublicPage(HttpCaseWithUserPortal, HttpCaseWithUserDemo):
         channel_1._add_members(guests=guest)
         channel_2._add_members(guests=guest)
         self.start_tour(f"/discuss/channel/{channel_1.id}", "sidebar_in_public_page_tour", cookies={guest._cookie_name: guest._format_auth_cookie()})
+
+    def test_updating_guest_name_linked_to_multiple_channels(self):
+        guest = self.env['mail.guest'].create({'name': 'Guest'})
+        channel_1 = self.env["discuss.channel"]._create_channel(name="Channel 1", group_id=None)
+        channel_2 = self.env["discuss.channel"]._create_channel(name="Channel 2", group_id=None)
+        channel_1._add_members(guests=guest)
+        channel_2._add_members(guests=guest)
+        guest_write_date = fields.Datetime.to_string(guest.write_date)
+        self._reset_bus()
+        with self.assertBus(
+            [
+                (self.cr.dbname, "discuss.channel", channel_1.id),
+                (self.cr.dbname, "discuss.channel", channel_2.id),
+                (self.cr.dbname, "mail.guest", guest.id),
+            ],
+            [
+                {
+                    "type": "mail.record/insert",
+                    "payload": {
+                        "mail.guest": [
+                            {
+                                "avatar_128_access_token": guest._get_avatar_128_access_token(),
+                                "id": guest.id,
+                                "name": "Guest Name Updated",
+                                "write_date": guest_write_date,
+                            },
+                        ],
+                    },
+                },
+                {
+                    "type": "mail.record/insert",
+                    "payload": {
+                        "mail.guest": [
+                            {
+                                "avatar_128_access_token": guest._get_avatar_128_access_token(),
+                                "id": guest.id,
+                                "name": "Guest Name Updated",
+                                "write_date": guest_write_date,
+                            },
+                        ],
+                    },
+                },
+                {
+                    "type": "mail.record/insert",
+                    "payload": {
+                        "mail.guest": [
+                            {
+                                "avatar_128_access_token": guest._get_avatar_128_access_token(),
+                                "id": guest.id,
+                                "name": "Guest Name Updated",
+                                "write_date": guest_write_date,
+                            },
+                        ],
+                    },
+                },
+            ],
+        ):
+            guest._update_name("Guest Name Updated")
