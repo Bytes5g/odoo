@@ -438,10 +438,6 @@
     <div data-selector=".s_hr"
          data-drop-near="p, h1, h2, h3, blockquote, .s_hr"/>
 
-    <t t-call="web_editor.snippet_options_version_control">
-        <t t-set="selector" t-value="'[data-snippet]'"/>
-    </t>
-
     <!-- Replace a media -->
     <!-- TODO probably review this system once the new editor is merged to not duplicate the selector, etc -->
     <div data-js="ReplaceMedia"
