@@ -24,11 +24,14 @@ class MrpProduction(models.Model):
             if record.bom_id.analytic_distribution:
                 record.analytic_distribution = record.bom_id.analytic_distribution
             else:
-                record.analytic_distribution = record.env['account.analytic.distribution.model']._get_distribution({
+                analytic_distribution = record.env['account.analytic.distribution.model']._get_distribution({
                     "product_id": record.product_id.id,
                     "product_categ_id": record.product_id.categ_id.id,
                     "company_id": record.company_id.id,
                 })
+                if not analytic_distribution and 'sol_analytic_distribution' in record._context:
+                    analytic_distribution = record._context.get('sol_analytic_distribution', {})
+                record.analytic_distribution = analytic_distribution
 
     @api.depends('analytic_distribution')
     def _compute_analytic_account_ids(self):
