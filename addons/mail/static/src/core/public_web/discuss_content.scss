@@ -2,6 +2,26 @@
     .o-mail-Thread {
         flex-grow: 1;
     }
+
+    &:has(.o-discuss-Call) {
+        @include media-breakpoint-up(xxl) {
+            .o-mail-DiscussContent-core > div {
+                flex-wrap: wrap;
+            }
+            .o-discuss-Call {
+                --border-radius: 0;
+
+                width: 40%;
+                height: 100%;
+                order: 1;
+                margin: 0 !important;
+            }
+            .o-mail-Thread {
+                width: 60%;
+                flex: 0 0;
+            }
+        }
+    }
 }
 
 .o-mail-DiscussContent-core {
