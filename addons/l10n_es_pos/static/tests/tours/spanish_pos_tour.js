@@ -64,7 +64,7 @@ registry.category("web_tour.tours").add("l10n_es_pos_settle_account_due", {
             ProductScreen.clickPartnerButton(),
             PartnerList.clickPartnerOptions("Partner Test 1"),
             PartnerList.clickDropDownItemText("Settle invoices"),
-            PartnerList.clickSettleOrderName("TSJ/2025/00001"),
+            PartnerList.clickSettleOrderName("TSJ/", "/00001", true),
             ProductScreen.clickPayButton(),
             PaymentScreen.clickPaymentMethod("Bank"),
             PaymentScreen.clickValidate(),
