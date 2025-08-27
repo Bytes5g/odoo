@@ -73,6 +73,7 @@
         'views/snippets/s_mega_menu/multi_menus.xml',
         'views/snippets/s_mega_menu/odoo_menu.xml',
         'views/snippets/s_mega_menu/thumbnails.xml',
+        'views/generate_primary_template.xml',
     ],
     'demo': [
         'data/demo.xml',
@@ -190,6 +191,14 @@
             # TODO Re-activate when testing edit mode
             #('remove', 'website_sale/static/src/snippets/**/*.edit.js'),
         ],
+    },
+    'configurator_snippets_addons': {
+        'website_sale': {
+            'homepage': [
+                ('website_sale.s_dynamic_snippet_products', 'after', 's_cover'),
+                ('website_sale.s_dynamic_snippet_category_list', 'after', 's_numbers'),
+            ],
+        },
     },
     'author': 'Odoo S.A.',
     'license': 'LGPL-3',
