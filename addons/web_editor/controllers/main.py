@@ -4,21 +4,20 @@ import json
 import logging
 import re
 import time
-import requests
-import werkzeug.exceptions
-import werkzeug.urls
-from PIL import Image, ImageFont, ImageDraw
-from lxml import etree
 from base64 import b64decode, b64encode
+from hashlib import sha256
 from math import floor
 from os.path import join as opj
-from hashlib import sha256
 
-from odoo.http import request, Response
-from odoo import http, tools, _
+import requests
+import werkzeug.exceptions
+from lxml import etree
+from PIL import Image, ImageDraw, ImageFont
+
+from odoo import http, tools
+from odoo.http import Response, request
+from odoo.tools.image import binary_to_image, get_webp_size, image_data_uri
 from odoo.tools.misc import file_open
-from odoo.tools.image import image_data_uri, binary_to_image, get_webp_size
-
 
 logger = logging.getLogger(__name__)
 DEFAULT_LIBRARY_ENDPOINT = 'https://media-api.odoo.com'
@@ -525,7 +524,7 @@ class Web_Editor(http.Controller):
     def media_library_search(self, **params):
         ICP = request.env['ir.config_parameter'].sudo()
         endpoint = ICP.get_param('web_editor.media_library_endpoint', DEFAULT_LIBRARY_ENDPOINT)
-        params['dbuuid'] = ICP.get_param('database.uuid')
+        params['dbuuid'] = ICP.get_str('database.uuid')
         response = requests.post('%s/media-library/1/search' % endpoint, data=params)
         if response.status_code == requests.codes.ok and response.headers['content-type'] == 'application/json':
             return response.json()

@@ -19,10 +19,10 @@ Delivered-To: {to}
 Received: by mail.my.com (Postfix, from userid xxx)
     id 822ECBFB67; Mon, 24 Oct 2011 07:36:51 +0200 (CEST)
 X-Spam-Checker-Version: SpamAssassin 3.3.1 (2010-03-16) on mail.my.com
-X-Spam-Level: 
+X-Spam-Level:
 X-Spam-Status: No, score=-1.0 required=5.0 tests=ALL_TRUSTED autolearn=ham
     version=3.3.1
-Received: from [192.168.1.146] 
+Received: from [192.168.1.146]
     (Authenticated sender: {email_from})
     by mail.customer.com (Postfix) with ESMTPSA id 07A30BFAB4
     for <{to}>; Mon, 24 Oct 2011 07:36:50 +0200 (CEST)
@@ -634,7 +634,7 @@ class TestLeadConvertCommon(TestCrmCommon):
 
     @classmethod
     def _switch_to_auto_assign(cls):
-        cls.env['ir.config_parameter'].set_param('crm.lead.auto.assignment', True)
+        cls.env['ir.config_parameter'].set_bool('crm.lead.auto.assignment', True)
         cls.assign_cron = cls.env.ref('crm.ir_cron_crm_lead_assign')
         cls.assign_cron.update({
             'active': True,

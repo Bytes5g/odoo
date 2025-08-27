@@ -2,7 +2,7 @@
 
 from odoo import exceptions
 from odoo.addons.iap.tools import iap_tools
-from odoo.tools.translate import _, LazyTranslate
+from odoo.tools.translate import LazyTranslate, _
 
 _lt = LazyTranslate(__name__)
 
@@ -76,7 +76,7 @@ class SmsApi:
         return self._contact_iap('/api/sms/3/send', {
             'messages': messages,
             'webhook_url': delivery_reports_url,
-            'dbuuid': self.env['ir.config_parameter'].sudo().get_param('database.uuid')
+            'dbuuid': self.env['ir.config_parameter'].sudo().get_str('database.uuid')
         })
 
     def _get_sms_api_error_messages(self):

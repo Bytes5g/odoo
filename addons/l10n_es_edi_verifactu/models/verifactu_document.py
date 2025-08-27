@@ -1,20 +1,19 @@
-from datetime import datetime, timedelta
-from psycopg2 import OperationalError
-from pytz import timezone
-from werkzeug.urls import url_quote_plus, url_encode
-
 import hashlib
+import json
 import logging
 import math
-import requests.exceptions
-import json
+from datetime import datetime, timedelta
 
+import requests.exceptions
+from psycopg2 import OperationalError
+from pytz import timezone
+from werkzeug.urls import url_encode, url_quote_plus
+
+import odoo.release
 from odoo import _, api, fields, models
 from odoo.addons.certificate.tools import CertificateAdapter
 from odoo.exceptions import UserError
 from odoo.tools import float_repr, float_round, frozendict, zeep
-
-import odoo.release
 
 _logger = logging.getLogger(__name__)
 
@@ -797,7 +796,7 @@ class L10nEsEdiVerifactuDocument(models.Model):
 
     @api.model
     def _get_db_identifier(self):
-        database_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
+        database_uuid = self.env['ir.config_parameter'].sudo().get_str('database.uuid')
         return _sha256(database_uuid)
 
     @api.model

@@ -8,7 +8,7 @@ class TestsSharedJsPython(http.Controller):
 
     @http.route('/account/init_tests_shared_js_python', type='http', auth='user', website=True)
     def route_init_tests_shared_js_python(self):
-        tests = json.loads(request.env['ir.config_parameter'].get_param('account.tests_shared_js_python', '[]'))
+        tests = json.loads(request.env['ir.config_parameter'].get_str('account.tests_shared_js_python', '[]'))
         return request.render('account.tests_shared_js_python', {'props': {'tests': tests}})
 
     @http.route('/account/post_tests_shared_js_python', type='jsonrpc', auth='user')

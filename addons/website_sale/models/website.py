@@ -3,21 +3,18 @@
 import base64
 import json
 import logging
-from lxml import etree
 
+from lxml import etree
 from werkzeug import urls
 from werkzeug.exceptions import NotFound
 
 from odoo import SUPERUSER_ID, api, fields, models
+from odoo.addons.website_sale import const
 from odoo.exceptions import AccessError
-
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.tools import file_open, ormcache
 from odoo.tools.translate import LazyTranslate, _
-
-from odoo.addons.website_sale import const
-
 
 logger = logging.getLogger(__name__)
 _lt = LazyTranslate(__name__)
@@ -410,7 +407,7 @@ class Website(models.Model):
                 f"Now, generate the 8 eCommerce categories for the {industry_name_}, adhering to the specified format and constraints."
             )
             IrConfigParameterSudo = self.env['ir.config_parameter'].sudo()
-            database_id = IrConfigParameterSudo.get_param('database.uuid')
+            database_id = IrConfigParameterSudo.get_str('database.uuid')
             try:
                 response = self._OLG_api_rpc('/api/olg/1/chat', {
                     'prompt': prompt,

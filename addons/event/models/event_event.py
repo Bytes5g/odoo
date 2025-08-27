@@ -202,9 +202,7 @@ class EventEvent(models.Model):
         string='Specific Questions', domain=[('once_per_order', '=', False)])
 
     def _compute_use_barcode(self):
-        use_barcode = self.env['ir.config_parameter'].sudo().get_param('event.use_event_barcode') == 'True'
-        for record in self:
-            record.use_barcode = use_barcode
+        self.use_barcode = self.env['ir.config_parameter'].sudo().get_bool('event.use_event_barcode')
 
     def _compute_event_share_url(self):
         """Get the URL to use to redirect to the event, overriden in website for fallback."""

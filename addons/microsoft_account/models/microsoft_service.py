@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from datetime import datetime
 import json
 import logging
+from datetime import datetime
 
 import requests
 from werkzeug import urls
 
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -91,7 +91,7 @@ class MicrosoftService(models.AbstractModel):
             'd': self.env.cr.dbname,
             's': service,
             'f': from_url,
-            'u': self.env['ir.config_parameter'].sudo().get_param('database.uuid'),
+            'u': self.env['ir.config_parameter'].sudo().get_str('database.uuid'),
         }
 
         get_param = self.env['ir.config_parameter'].sudo().get_param

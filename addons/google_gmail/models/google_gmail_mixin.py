@@ -39,8 +39,8 @@ class GoogleGmailMixin(models.AbstractModel):
     @api.depends('google_gmail_authorization_code')
     def _compute_gmail_uri(self):
         Config = self.env['ir.config_parameter'].sudo()
-        google_gmail_client_id = Config.get_param('google_gmail_client_id')
-        google_gmail_client_secret = Config.get_param('google_gmail_client_secret')
+        google_gmail_client_id = Config.get_str('google_gmail_client_id')
+        google_gmail_client_secret = Config.get_str('google_gmail_client_secret')
         base_url = self.get_base_url()
 
         redirect_uri = url_join(base_url, '/google_gmail/confirm')
@@ -122,8 +122,8 @@ class GoogleGmailMixin(models.AbstractModel):
         :param values: Additional parameters that will be given to the GMail endpoint
         """
         Config = self.env['ir.config_parameter'].sudo()
-        google_gmail_client_id = Config.get_param('google_gmail_client_id')
-        google_gmail_client_secret = Config.get_param('google_gmail_client_secret')
+        google_gmail_client_id = Config.get_str('google_gmail_client_id')
+        google_gmail_client_secret = Config.get_str('google_gmail_client_secret')
         base_url = self.get_base_url()
         redirect_uri = url_join(base_url, '/google_gmail/confirm')
 

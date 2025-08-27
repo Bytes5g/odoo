@@ -3,14 +3,13 @@
 from hashlib import sha1
 
 from odoo import fields
+from odoo.addons.payment.const import CURRENCY_MINOR_UNITS
 from odoo.http import request
 from odoo.tools import consteq, float_round
 from odoo.tools.misc import hmac as hmac_tool
 
-from odoo.addons.payment.const import CURRENCY_MINOR_UNITS
-
-
 # Access token management
+
 
 def generate_access_token(*values):
     """ Generate an access token based on the provided values.
@@ -45,6 +44,7 @@ def check_access_token(access_token, *values):
 
 
 # Availability report.
+
 
 def add_to_report(report, records, available=True, reason=''):
     """ Add records to the report with the provided values.
@@ -90,6 +90,7 @@ def add_to_report(report, records, available=True, reason=''):
 
 
 # Transaction values formatting
+
 
 def singularize_reference_prefix(prefix='tx', separator='-', max_length=None):
     """ Make the prefix more unique by suffixing it with the current datetime.
@@ -171,6 +172,7 @@ def to_minor_currency_units(major_amount, currency, arbitrary_decimal_number=Non
 
 # Partner values formatting
 
+
 def format_partner_address(address1="", address2=""):
     """ Format a two-parts partner address into a one-line address string.
 
@@ -196,6 +198,7 @@ def split_partner_name(partner_name):
 
 # Security
 
+
 def get_customer_ip_address():
     return request and request.httprequest.remote_addr or ''
 
@@ -213,6 +216,7 @@ def check_rights_on_recordset(recordset):
 
 
 # Idempotency
+
 
 def generate_idempotency_key(tx, scope=None):
     """ Generate an idempotency key for the provided transaction and scope.
@@ -234,5 +238,5 @@ def generate_idempotency_key(tx, scope=None):
     :return: The generated idempotency key.
     :rtype: str
     """
-    database_uuid = tx.env['ir.config_parameter'].sudo().get_param('database.uuid')
+    database_uuid = tx.env['ir.config_parameter'].sudo().get_str('database.uuid')
     return sha1(f'{database_uuid}{tx.reference}{scope or ""}'.encode()).hexdigest()

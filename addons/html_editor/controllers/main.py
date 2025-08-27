@@ -464,7 +464,7 @@ class HTML_Editor(http.Controller):
 
         media_ids = ','.join(media.keys())
         params = {
-            'dbuuid': ICP.get_param('database.uuid'),
+            'dbuuid': ICP.get_str('database.uuid'),
             'media_ids': media_ids,
         }
         response = requests.post('%s/media-library/1/download_urls' % library_endpoint, data=params)
@@ -547,7 +547,7 @@ class HTML_Editor(http.Controller):
         try:
             IrConfigParameter = request.env['ir.config_parameter'].sudo()
             olg_api_endpoint = IrConfigParameter.get_param('web_editor.olg_api_endpoint', DEFAULT_OLG_ENDPOINT)
-            database_id = IrConfigParameter.get_param('database.uuid')
+            database_id = IrConfigParameter.get_str('database.uuid')
             response = iap_tools.iap_jsonrpc(olg_api_endpoint + "/api/olg/1/chat", params={
                 'prompt': prompt,
                 'conversation_history': conversation_history or [],

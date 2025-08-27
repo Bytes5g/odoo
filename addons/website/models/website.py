@@ -8,20 +8,21 @@ import inspect
 import json
 import logging
 import re
-import requests
 import threading
 import uuid
-
 from collections import defaultdict
-from lxml import etree, html
 from urllib.parse import urlparse
+
+import requests
+from lxml import etree, html
 from werkzeug import urls
 
-from odoo import api, fields, models, tools, release
-from odoo.addons.website.models.ir_http import sitemap_qs2dom
-from odoo.addons.website.tools import similarity_score, text_from_html, get_base_domain
-from odoo.addons.portal.controllers.portal import pager
+from odoo import api, fields, models, release, tools
 from odoo.addons.iap.tools import iap_tools
+from odoo.addons.portal.controllers.portal import pager
+from odoo.addons.website.models.ir_http import sitemap_qs2dom
+from odoo.addons.website.tools import (get_base_domain, similarity_score,
+                                       text_from_html)
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.http import request
@@ -867,7 +868,7 @@ class Website(models.Model):
 
         if translated_ratio > 0.8:
             try:
-                database_id = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
+                database_id = self.env['ir.config_parameter'].sudo().get_str('database.uuid')
                 response = self._OLG_api_rpc('/api/olg/1/generate_placeholder', {
                     'placeholders': list(generated_content.keys()),
                     'lang': website.default_lang_id.name,

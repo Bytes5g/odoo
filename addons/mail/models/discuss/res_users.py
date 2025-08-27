@@ -57,10 +57,10 @@ class ResUsers(models.Model):
         super()._init_store_data(store)
         # sudo: ir.config_parameter - reading hard-coded keys to check their existence, safe to
         # return whether the features are enabled
-        get_param = self.env["ir.config_parameter"].sudo().get_param
+        ICP = self.env["ir.config_parameter"].sudo()
         store.add_global_values(
-            hasGifPickerFeature=bool(get_param("discuss.tenor_api_key")),
-            hasMessageTranslationFeature=bool(get_param("mail.google_translate_api_key")),
+            hasGifPickerFeature=bool(ICP.get_str("discuss.tenor_api_key")),
+            hasMessageTranslationFeature=bool(ICP.get_param("mail.google_translate_api_key")),
             hasCannedResponses=bool(self.env["mail.canned.response"].sudo().search([
                 "|",
                 ("create_uid", "=", self.env.user.id),

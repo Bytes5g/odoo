@@ -28,7 +28,7 @@ class TestSelfAccessProfile(TestHrCommon):
 
     def test_readonly_fields(self):
         """ Employee related fields should be readonly if self editing is not allowed """
-        self.env['ir.config_parameter'].sudo().set_param('hr.hr_employee_self_edit', False)
+        self.env['ir.config_parameter'].sudo().set_bool('hr.hr_employee_self_edit', False)
         james = new_test_user(self.env, login='hel', groups='base.group_user', name='Simple employee', email='ric@example.com')
         james = james.with_user(james)
         self.env['hr.employee'].create({
@@ -50,7 +50,7 @@ class TestSelfAccessProfile(TestHrCommon):
             with self.assertRaises(AssertionError, msg="Field '%s' should be readonly in the employee profile when self editing is not allowed." % field):
                 form[field] = 'some value'
 
-        self.env['ir.config_parameter'].sudo().set_param('hr.hr_employee_self_edit', True)
+        self.env['ir.config_parameter'].sudo().set_bool('hr.hr_employee_self_edit', True)
         hr_settings_fields = ['employee_type', 'pin', 'barcode']
         form = Form(james, view=view)
         for field in hr_settings_fields:
@@ -178,7 +178,7 @@ class TestSelfAccessRights(TestHrCommon):
                 self.richard.with_user(self.richard).write({f: 'dummy'})
 
     def testWriteSelfUserEmployee(self):
-        self.env['ir.config_parameter'].set_param('hr.hr_employee_self_edit', True)
+        self.env['ir.config_parameter'].set_bool('hr.hr_employee_self_edit', True)
         for f, v in self.self_protected_fields_user.items():
             val = None
             if v.type == 'char' or v.type == 'text':
@@ -189,7 +189,7 @@ class TestSelfAccessRights(TestHrCommon):
     def testWriteSelfUserPreferencesEmployee(self):
         # self should always be able to update non hr.employee fields if
         # they are in SELF_READABLE_FIELDS
-        self.env['ir.config_parameter'].set_param('hr.hr_employee_self_edit', False)
+        self.env['ir.config_parameter'].set_bool('hr.hr_employee_self_edit', False)
         # should not raise
         vals = [
             {'tz': "Australia/Sydney"},
@@ -205,7 +205,7 @@ class TestSelfAccessRights(TestHrCommon):
     def testWriteOtherUserPreferencesEmployee(self):
         # self should always be able to update non hr.employee fields if
         # they are in SELF_READABLE_FIELDS
-        self.env['ir.config_parameter'].set_param('hr.hr_employee_self_edit', False)
+        self.env['ir.config_parameter'].set_bool('hr.hr_employee_self_edit', False)
         vals = [
             {'tz': "Australia/Sydney"},
             {'email': "new@example.com"},
