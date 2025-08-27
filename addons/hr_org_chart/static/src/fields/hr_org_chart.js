@@ -4,7 +4,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { usePopover } from "@web/core/popover/popover_hook";
 import { onEmployeeSubRedirect } from './hooks';
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, useState } from "@odoo/owl";
 import { useRecordObserver } from "@web/model/relational_model/utils";
 
 class HrOrgChartPopover extends Component {
@@ -46,30 +46,12 @@ export class HrOrgChart extends Component {
         this.max_level = null;
         this._onEmployeeSubRedirect = onEmployeeSubRedirect();
 
-        onWillStart(async () => {
-            this.employee = this.props.record.data;
-            // the widget is either dispayed in the context of a hr.employee form or a res.users form
-            this.state.employee_id =
-                this.employee.employee_ids !== undefined
-                    ? this.employee.employee_ids.resIds[0]
-                    : this.props.record.resId;
-            const parentId =
-                this.employee.parent_id && this.employee.parent_id[0]
-                    ? this.employee.parent_id[0]
-                    : false;
-            const forceReload =
-                this.lastRecord !== this.props.record || this.lastParent != parentId;
-            this.lastParent = parentId;
-            this.lastRecord = this.props.record;
-            await this.fetchEmployeeData(this.state.employee_id, forceReload);
-        });
-
         useRecordObserver(async (record) => {
             const newParentId =
                 record.data.parent_id && record.data.parent_id[0]
                     ? record.data.parent_id[0]
                     : false;
-            const newEmployeeId = record.data.id || false;
+            const newEmployeeId = record.resId || record.data.id || false;
             if (this.lastParent !== newParentId || this.state.employee_id !== newEmployeeId) {
                 this.lastParent = newParentId;
                 this.max_level = null; // Reset max_level to default
