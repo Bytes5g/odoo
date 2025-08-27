@@ -21,21 +21,16 @@ export class WorkEntryCalendarModel extends CalendarModel {
         await super.updateData(...arguments);
     }
 
-    async multiReplaceRecords(multiCreateData, dates, records) {
+    async multiReplaceRecords(values, dates, records) {
         if (!dates.length) {
             return;
         }
-        const new_records = [];
-        const values = await multiCreateData.record.getChanges();
-
+        const newRecords = [];
         for (const date of dates) {
             const rawRecord = this.buildRawRecord({ start: date });
-            new_records.push({
-                ...rawRecord,
-                ...values,
-            });
+            newRecords.push({ ...rawRecord, ...values });
         }
-        const created = await this.orm.create(this.meta.resModel, new_records, {
+        const created = await this.orm.create(this.meta.resModel, newRecords, {
             context: this.meta.context,
         });
         if (records.length && created) {
@@ -51,7 +46,7 @@ export class WorkEntryCalendarModel extends CalendarModel {
         }));
         await this.orm.call("hr.work.entry.regeneration.wizard", "regenerate_work_entries", [
             [],
-            [...cellsFormattedData],
+            cellsFormattedData,
             recordIds,
         ]);
         return this.load();
