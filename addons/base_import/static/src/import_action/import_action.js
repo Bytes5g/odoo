@@ -84,7 +84,6 @@ export class ImportAction extends Component {
                     );
                 } else {
                     await this.uploadFiles(this.uploadFilesRoute, {
-                        csrf_token: odoo.csrf_token,
                         ufile: [file],
                         model: this.resModel,
                         id: this.model.id,

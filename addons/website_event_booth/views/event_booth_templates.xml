@@ -54,7 +54,6 @@
                 <div t-attf-class="#{'col-lg-12' if available_booth_category_ids else 'col-lg-12'}">
                     <form method="post" class="form-horizontal js_website_submit_form o_wbooth_registration_form mt-1"
                           t-attf-action="/event/#{slug(event)}/booth/register" t-att-data-event-id="event.id">
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <div class="row mb-3">
                             <h5 class="mt-0 mb-3">Choose your type of booth</h5>
                             <t t-foreach="event.event_booth_category_ids" t-as="booth_category">

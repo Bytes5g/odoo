@@ -490,7 +490,6 @@ const AUTO_INCLUDED_ADDONS = {
      */
     web_enterprise: ["web_gantt", "web_grid", "web_map"],
 };
-const CSRF_TOKEN = odoo.csrf_token;
 const DEFAULT_ADDONS = ["base", "web"];
 const MODULE_MOCKS_BY_NAME = new Map([
     // Fixed modules
@@ -548,7 +547,6 @@ export async function fetchModelDefinitions(modelNames) {
     const namesList = [...modelsToFetch];
     if (namesList.length) {
         const formData = new FormData();
-        formData.set("csrf_token", CSRF_TOKEN);
         formData.set("model_names", JSON.stringify(namesList));
 
         const response = await realFetch("/web/model/get_definitions", {

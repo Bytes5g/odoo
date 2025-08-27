@@ -29,7 +29,6 @@ class TestUsersHttp(HttpCase):
         self.url_open('/my/deactivate_account', data={
             'validation': login,
             'password': login,
-            'csrf_token': Request.csrf_token(self)
         })
 
         # Assert the user is disabled, correctly renamed, the critical data is well removed.

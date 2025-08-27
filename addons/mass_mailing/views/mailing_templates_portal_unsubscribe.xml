@@ -8,7 +8,6 @@
                         <div id="info_state"  class="alert alert-success">
                             <div class="text-center">
                                 <form action="/mailing/confirm_unsubscribe" method="POST">
-                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                     <input type="hidden" name="mailing_id" t-att-value="mailing_id"/>
                                     <input type="hidden" name="document_id" t-att-value="document_id"/>
                                     <input type="hidden" name="email" t-att-value="email"/>
@@ -179,7 +178,6 @@
                                 <p>
                                     Please let us know why you updated your subscription.
                                 </p>
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <fieldset>
                                     <div class="form-check"
                                          t-foreach="opt_out_reasons"

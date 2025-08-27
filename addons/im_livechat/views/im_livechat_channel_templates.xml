@@ -22,7 +22,6 @@
 
                     <script>
                         window.odoo ??= {};
-                        window.odoo.csrf_token = "<t t-out="request.csrf_token(None)"/>";
                     </script>
                     <style type="text/css">
                         body {

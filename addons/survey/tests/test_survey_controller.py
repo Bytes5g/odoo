@@ -85,12 +85,11 @@ class TestSurveyController(common.TestSurveyCommon, HttpCase):
 
                 r = self._access_page(survey, answer_token)
                 self.assertResponse(r, 200)
-                csrf_token = self._find_csrf_token(response.text)
 
                 r = self._access_begin(survey, answer_token)
                 self.assertResponse(r, 200)
 
-                post_data = {'csrf_token': csrf_token, 'token': answer_token}
+                post_data = {'token': answer_token}
                 post_data[q1.id] = answer_q1.id if answer_q1 else answer_q1
                 if layout == 'page_per_question':
                     post_data['question_id'] = q1.id

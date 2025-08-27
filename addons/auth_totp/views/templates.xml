@@ -12,7 +12,6 @@
                         <a href="https://www.odoo.com/documentation/master/applications/general/auth/2fa.html"
                            title="Learn More" target="_blank">Learn More</a>
                     </div>
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input type="hidden" name="redirect" t-att-value="redirect"/>
                     <div class="mb-3">
                         <label class="fw-bold" for="totp_token">Authentication Code</label>
@@ -37,7 +36,6 @@
                 </form>
 
                 <form method="POST" action="/web/session/logout">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="w-100 text-center">
                         <button type="submit" class="btn btn-link btn-sm mb-2">
                             Cancel

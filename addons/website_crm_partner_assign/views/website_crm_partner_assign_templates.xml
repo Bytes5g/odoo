@@ -444,7 +444,6 @@
             <div class="modal fade modal_new_opp" role="form">
                 <div class="modal-dialog">
                     <form method="POST" class="modal-content js_website_submit_form new_opp_form">
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <header class="modal-header">
                             <h4 class="modal-title">New Opportunity</h4>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -606,7 +605,6 @@
                 <div class="modal fade modal_partner_assign_interested" role="form">
                     <div class="modal-dialog">
                         <form method="POST" class="js_accept_json modal-content js_website_submit_form interested_partner_assign_form">
-                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="lead_id" class="assign_lead_id" t-att-value="lead.id"/>
                             <header class="modal-header">
                                 <h4 class="modal-title">Lead Feedback</h4>
@@ -635,7 +633,6 @@
                 <div role="dialog" class="modal fade modal_partner_assign_desinterested">
                     <div class="modal-dialog">
                         <form method="POST" class="js_accept_json modal-content js_website_submit_form desinterested_partner_assign_form">
-                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="lead_id" class="assign_lead_id" t-att-value="lead.id"/>
                             <header class="modal-header">
                                 <h4 class="modal-title">Lead Feedback</h4>
@@ -785,7 +782,6 @@
                     <div role="dialog" class="modal fade modal_edit_opp">
                         <div class="modal-dialog">
                             <form method="POST" class="js_accept_json modal-content js_website_submit_form edit_opp_form">
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <input type="hidden" name="opportunity_id" class="opportunity_id" t-att-value="opportunity.id"/>
                                 <header class="modal-header">
                                     <h4 class="modal-title">Edit Opportunity</h4>
@@ -888,7 +884,6 @@
                     <div role="dialog" class="modal fade modal_edit_contact">
                         <div class="modal-dialog">
                             <form method="POST" class="js_accept_json modal-content js_website_submit_form edit_contact_form">
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <input type="hidden" name="opportunity_id" class="opportunity_id" t-att-value="opportunity.id"/>
                                 <header class="modal-header">
                                     <h4 class="modal-title">Edit Contact</h4>

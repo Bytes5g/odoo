@@ -190,11 +190,9 @@ class WebsiteVisitorTestsCommon(MockVisitor, HttpCaseWithUserDemo):
         # we need to retrieve the visitor before the authentication, which
         # require the session id.
         res = self.url_open('/web/login')
-        csrf_anchor = '<input type="hidden" name="csrf_token" value="'
         self.url_open('/web/login', timeout=200, data={
             'login': login,
             'password': pwd,
-            'csrf_token': res.text.partition(csrf_anchor)[2].partition('"')[0],
         })
 
 

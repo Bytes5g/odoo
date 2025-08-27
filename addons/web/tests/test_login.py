@@ -19,12 +19,11 @@ class TestWebLoginCommon(HttpCase):
         self.opener = Opener(self)
         self.opener.cookies.set('session_id', self.session.sid, domain=HOST, path='/')
 
-    def login(self, username, password, csrf_token=None):
+    def login(self, username, password):
         """Log in with provided credentials and return response to POST request or raises for status."""
         res_post = self.url_open('/web/login', data={
             'login': username,
             'password': password,
-            'csrf_token':csrf_token or http.Request.csrf_token(self),
         })
         res_post.raise_for_status()
 
@@ -50,15 +49,13 @@ class TestWebLogin(TestWebLoginCommon):
 
     def test_web_login_bad_xhr(self):
         # simulate the user downloaded the login form
-        csrf_token = http.Request.csrf_token(self)
-
         # simulate that the JS sended a bad XHR to a route that is
         # auth='none' using the same session (e.g. via a service worker)
         bad_xhr = self.url_open('/web/login_successful', allow_redirects=False)
         self.assertNotEqual(bad_xhr.status_code, 200)
 
         # log in using the above form, it should still be valid
-        self.login('internal_user', 'internal_user', csrf_token)
+        self.login('internal_user', 'internal_user')
 
 
 @tagged('post_install', '-at_install')

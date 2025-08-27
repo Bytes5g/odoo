@@ -37,7 +37,6 @@ export class AttachDocumentWidget extends Component {
         const fileData = await this.http.post(
             "/web/binary/upload_attachment",
             {
-                csrf_token: odoo.csrf_token,
                 ufile: ufile,
                 model: this.props.record.resModel,
                 id: this.props.record.resId,

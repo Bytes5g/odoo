@@ -30,7 +30,6 @@ class TestPivotExport(HttpCase):
             '/web/pivot/export_xlsx',
             data={
                 'data': json.dumps(jdata),
-                'csrf_token': http.Request.csrf_token(self),
             },
         )
         response.raise_for_status()

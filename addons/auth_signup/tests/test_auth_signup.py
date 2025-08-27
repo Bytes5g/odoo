@@ -40,9 +40,7 @@ class TestAuthSignupFlow(HttpCaseWithUserPortal, HttpCaseWithUserDemo):
         # Activate free signup
         self._activate_free_signup()
 
-        # Get csrf_token
         self.authenticate(None, None)
-        csrf_token = http.Request.csrf_token(self)
 
         # Values from login form
         name = 'toto'
@@ -51,7 +49,6 @@ class TestAuthSignupFlow(HttpCaseWithUserPortal, HttpCaseWithUserDemo):
             'name': name,
             'password': 'mypassword',
             'confirm_password': 'mypassword',
-            'csrf_token': csrf_token,
         }
 
         # Override unlink to not delete the email if the send works.

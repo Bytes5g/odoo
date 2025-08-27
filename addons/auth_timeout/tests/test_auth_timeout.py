@@ -490,25 +490,19 @@ class TestAuthTimeoutHttp(HttpCase):
         del self.session
 
         # 4. Login again with totp
-        csrf_token = (
-            lxml.html.fromstring(self.url_open("/web/login").content).xpath('//input[@name="csrf_token"]')[0].get("value")
-        )
         res = self.url_open(
             "/web/login",
             data={
                 "login": self.user.login,
                 "password": self.user.login,
-                "csrf_token": csrf_token,
             },
         )
         self.assertIn("/web/login/totp", res.url)
-        csrf_token = lxml.html.fromstring(res.content).xpath('//input[@name="csrf_token"]')[0].get("value")
         res = self.url_open(
             "/web/login/totp",
             data={
                 "totp_token": self.totp_code,
                 "remember": True,
-                "csrf_token": csrf_token,
             },
             headers={
                 "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"

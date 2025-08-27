@@ -49,7 +49,6 @@
                                 <t t-foreach="rewards" t-as="reward">
                                     <form t-att-action="'/shop/claimreward%s' % (redirect and '?r=' + redirect or '')"
                                         method="post" name="claim_reward">
-                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                         <input type="hidden" name="reward_id" t-att-value="reward.id"/>
                                         <input type="hidden" name="code" t-att-value="coupon.code"/>
                                         <div t-attf-class="{{'border border-primary-subtle border-top-0 p-2 text-start' if is_loyalty else 'alert alert-primary p-2 text-start'}} {{'rounded-bottom mb-3' if is_loyalty and reward_last else ''}}">

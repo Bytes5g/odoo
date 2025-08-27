@@ -460,7 +460,6 @@ export class AddPageDialog extends Component {
             'add_menu': addMenu || '',
 
             'website_id': this.props.websiteId,
-            'csrf_token': odoo.csrf_token,
         });
         if (data.view_id) {
             this.action.doAction({

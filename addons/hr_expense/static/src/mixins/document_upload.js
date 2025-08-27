@@ -126,7 +126,6 @@ export const ExpenseDocumentUpload = (T) => class ExpenseDocumentUpload extends 
 
     async _onChangeFileInput(files) {
         const params = {
-            csrf_token: odoo.csrf_token,
             ufile : files,
             model: 'hr.expense',
             id: 0,

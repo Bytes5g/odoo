@@ -74,8 +74,6 @@
                             <p class="mt-5">
                                 Feel free to share feedback on your experience:
                             </p>
-                            <input type="hidden" name="csrf_token"
-                                   t-att-value="request.csrf_token()"/>
                             <textarea class="form-control" name="feedback" rows="8"
                                       t-att-value="rating.feedback"></textarea>
                             <button type="submit" class="btn btn-primary mt-4"

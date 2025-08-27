@@ -25,7 +25,6 @@ class TestWebsiteEventSale(HttpCaseWithUserPortal, TestWebsiteEventSaleCommon):
             f'1-email-{email_question.id}': 'bob@test.lan',
             f'1-phone-{phone_question.id}': '8989898989',
             '1-event_ticket_id': free_ticket.id,
-            'csrf_token': http.Request.csrf_token(self),
         })
         self.assertEqual(self.env['sale.order'].search([]), existing_so, "Sale order should not be created for the free tickets")
         self.assertEqual(len(self.event.registration_ids), event_registration_count + 1)
@@ -53,7 +52,6 @@ class TestWebsiteEventSale(HttpCaseWithUserPortal, TestWebsiteEventSaleCommon):
             f'2-email-{email_question.id}': 'joe@test.lan',
             f'2-phone-{phone_question.id}': '8989898988',
             '2-event_ticket_id': free_ticket.id,
-            'csrf_token': http.Request.csrf_token(self),
         })
 
         self.assertEqual(len(self.event.registration_ids), event_registration_count + 2)

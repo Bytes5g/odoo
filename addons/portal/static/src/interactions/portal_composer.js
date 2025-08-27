@@ -39,7 +39,6 @@ export class PortalComposer extends Interaction {
             {
                 allow_composer: true,
                 display_composer: false,
-                csrf_token: odoo.csrf_token,
                 token: false,
                 res_model: false,
                 res_id: false,
@@ -117,9 +116,6 @@ export class PortalComposer extends Interaction {
                     (file) =>
                         new Promise((resolve, reject) => {
                             const data = this.prepareAttachmentData(file);
-                            if (odoo.csrf_token) {
-                                data.csrf_token = odoo.csrf_token;
-                            }
                             this.waitFor(post("/mail/attachment/upload", data))
                                 .then((res) => {
                                     const attachment = res.data["ir.attachment"][0];

@@ -148,11 +148,7 @@ class TestAccountJournal(AccountTestInvoicingCommon, HttpCase):
         journal.incoming_einvoice_notification_email = 'test@example.com'
 
         self.authenticate(self.env.user.login, self.env.user.login)
-        res = self.url_open(
-            f'/my/journal/{journal.id}/unsubscribe',
-            data={'csrf_token': http.Request.csrf_token(self)},
-            method='POST',
-        )
+        res = self.url_open(f'/my/journal/{journal.id}/unsubscribe', method='POST')
         res.raise_for_status()
 
         self.assertFalse(journal.incoming_einvoice_notification_email)

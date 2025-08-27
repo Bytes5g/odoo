@@ -76,7 +76,6 @@ test("handles success download", async () => {
         expect(body).toBeInstanceOf(FormData);
         expect(body.get("someKey")).toBe("someValue");
         expect(body.has("token")).toBe(true);
-        expect(body.has("csrf_token")).toBe(true);
         expect.step("fetching file");
 
         return new Blob(["some plain text file"], { type: "text/plain" });

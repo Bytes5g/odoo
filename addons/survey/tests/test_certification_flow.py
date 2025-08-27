@@ -103,25 +103,24 @@ class TestCertificationFlow(common.TestSurveyCommon, MockEmail, HttpCase):
         # Employee begins survey with first page
         response = self._access_page(certification, answer_token)
         self.assertResponse(response, 200)
-        csrf_token = self._find_csrf_token(response.text)
 
         r = self._access_begin(certification, answer_token)
         self.assertResponse(r, 200)
 
         with self.mock_mail_gateway():
-            self._answer_question(q01, q01.suggested_answer_ids.ids[3], answer_token, csrf_token)
-            self._answer_question(q02, q02.suggested_answer_ids.ids[0], answer_token, csrf_token)  # incorrect => no points
-            self._answer_question(q03, "", answer_token, csrf_token, button_submit='previous')
-            self._answer_question(q02, q02.suggested_answer_ids.ids[1], answer_token, csrf_token)  # correct answer
-            self._answer_question(q03, "I think they're great!", answer_token, csrf_token)
-            self._answer_question(q04, q04.suggested_answer_ids.ids[0], answer_token, csrf_token, button_submit='previous')
-            self._answer_question(q03, "Just kidding, I don't like it...", answer_token, csrf_token)
-            self._answer_question(q04, q04.suggested_answer_ids.ids[0], answer_token, csrf_token,
+            self._answer_question(q01, q01.suggested_answer_ids.ids[3], answer_token)
+            self._answer_question(q02, q02.suggested_answer_ids.ids[0], answer_token)  # incorrect => no points
+            self._answer_question(q03, "", answer_token, button_submit='previous')
+            self._answer_question(q02, q02.suggested_answer_ids.ids[1], answer_token)  # correct answer
+            self._answer_question(q03, "I think they're great!", answer_token)
+            self._answer_question(q04, q04.suggested_answer_ids.ids[0], answer_token, button_submit='previous')
+            self._answer_question(q03, "Just kidding, I don't like it...", answer_token)
+            self._answer_question(q04, q04.suggested_answer_ids.ids[0], answer_token,
                                   submit_query_count=43, access_page_query_count=24)
             q05_answers = q05.suggested_answer_ids.ids[0:2] + [q05.suggested_answer_ids.ids[3]]
-            self._answer_question(q05, q05_answers, answer_token, csrf_token,
+            self._answer_question(q05, q05_answers, answer_token,
                                   submit_query_count=28, access_page_query_count=24)
-            self._answer_question(q06, q06.suggested_answer_ids.ids[0], answer_token, csrf_token,
+            self._answer_question(q06, q06.suggested_answer_ids.ids[0], answer_token,
                                   submit_query_count=108, access_page_query_count=24)
 
         user_inputs.invalidate_recordset()
@@ -241,7 +240,6 @@ class TestCertificationFlow(common.TestSurveyCommon, MockEmail, HttpCase):
         # Employee begins survey with first page
         response = self._access_page(certification, answer_token)
         self.assertResponse(response, 200)
-        csrf_token = self._find_csrf_token(response.text)
 
         r = self._access_begin(certification, answer_token)
         self.assertResponse(r, 200)
@@ -250,7 +248,7 @@ class TestCertificationFlow(common.TestSurveyCommon, MockEmail, HttpCase):
             question_ids = user_inputs.predefined_question_ids
             self.assertEqual(len(question_ids), 1, 'Only one question should have been selected by the randomization')
             # Whatever which question was selected, the correct answer is the first one
-            self._answer_question(question_ids, question_ids.suggested_answer_ids.ids[0], answer_token, csrf_token)
+            self._answer_question(question_ids, question_ids.suggested_answer_ids.ids[0], answer_token)
 
         statistics = user_inputs._prepare_statistics()[user_inputs]
         total_statistics = statistics['totals']

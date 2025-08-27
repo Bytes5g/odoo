@@ -224,11 +224,6 @@ class PasskeyTest(HttpCaseWithUserDemo):
             with self.patch_start_auth(webauthn_challenge):
                 # Mimic a user login process
 
-                # 1. Open the /web/login page, and get the csrf token which is use to protect the POST request
-                csrf_token = etree.fromstring(
-                    self.url_open('/web/login').content
-                ).xpath('//input[@name="csrf_token"]')[0].get('value')
-
                 # 2. Call the below route to start the webauthn authentication process
                 # which is done in the web interface when clicking on "Login with a passkey"
                 # It sets the webauthn challenge in the session
@@ -238,7 +233,6 @@ class PasskeyTest(HttpCaseWithUserDemo):
                 response = self.url_open('/web/login', data={
                     'type': 'webauthn',
                     'webauthn_response': json.dumps(webauthn_response),
-                    'csrf_token': csrf_token,
                     'password': '',  # Currently mandatory because of `if request.params['password'] != 'admin':`
                 })
 
@@ -253,13 +247,9 @@ class PasskeyTest(HttpCaseWithUserDemo):
                     self.assertEqual(passkey['passkey'].sign_count, sign_count)
 
                 # Replay attacks raises an error
-                csrf_token = etree.fromstring(
-                    self.url_open('/web/login').content
-                ).xpath('//input[@name="csrf_token"]')[0].get('value')
                 response = self.url_open('/web/login', data={
                     'type': 'webauthn',
                     'webauthn_response': json.dumps(webauthn_response),
-                    'csrf_token': csrf_token,
                 })
                 self.assertEqual(response.status_code, 200)
                 error = etree.fromstring(response.content).xpath('//p[@class="alert alert-danger"]')[0].text.strip()
@@ -381,14 +371,10 @@ class PasskeyTest(HttpCaseWithUserDemo):
         self.env['ir.config_parameter'].sudo().set_param('web.base.url', passkey['host'])
 
         with self.patch_start_auth(webauthn_challenge):
-            csrf_token = etree.fromstring(
-                self.url_open('/web/login').content
-            ).xpath('//input[@name="csrf_token"]')[0].get('value')
             self.url_open('/auth/passkey/start-auth', '{}', headers={"Content-Type": "application/json"})
             response = self.url_open('/web/login', data={
                 'type': 'webauthn',
                 'webauthn_response': json.dumps(webauthn_response),
-                'csrf_token': csrf_token,
                 'password': '',
             })
             # Login unsuccessful, redirected back to /web/login
@@ -428,14 +414,10 @@ class PasskeyTest(HttpCaseWithUserDemo):
             # Signature changes as the authenticator data changed.
             webauthn_response['response']['signature'] = 'MEQCIAdcWwNtQVrklYo70p5eHjVdSkA4Pgk6hbCCT6O8-V0BAiBBVKgroyNNOqN5xwO6Rr4yJV61J1TGWoOyUsoUftjypw'
 
-            csrf_token = etree.fromstring(
-                self.url_open('/web/login').content
-            ).xpath('//input[@name="csrf_token"]')[0].get('value')
             self.url_open('/auth/passkey/start-auth', '{}', headers={"Content-Type": "application/json"})
             response = self.url_open('/web/login', data={
                 'type': 'webauthn',
                 'webauthn_response': json.dumps(webauthn_response),
-                'csrf_token': csrf_token,
                 'password': '',
             })
 

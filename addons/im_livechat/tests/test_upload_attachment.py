@@ -28,7 +28,6 @@ class TestUploadAttachment(HttpCase):
             response = self.url_open(
                 "/mail/attachment/upload",
                 {
-                    "csrf_token": http.Request.csrf_token(self),
                     "thread_id": data["channel_id"],
                     "thread_model": "discuss.channel",
                 },

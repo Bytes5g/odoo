@@ -132,7 +132,6 @@
                 t-att-data-triggering-answers-by-question="json.dumps(triggering_answers_by_question)"
                 t-att-data-selected-answers="json.dumps(selected_answers)"
                 t-att-data-refresh-background="any(page.background_image for page in survey.page_ids)">
-            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <input type="hidden" name="token" t-att-value="answer.access_token" />
             <div class="o_survey_error alert alert-danger d-none" role="alert">
                 <p>There was an error during the validation of the survey.</p>

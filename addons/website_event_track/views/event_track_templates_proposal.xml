@@ -47,7 +47,6 @@
 
                     <section t-if="event.website_track_proposal" id="forms">
                         <form class="js_website_submit_form o_website_event_track_proposal_form row mt-3" t-att-data-event-id="event.id" enctype="multipart/form-data">
-                            <input name="csrf_token" type="hidden" t-att-value="request.csrf_token()"/>
                             <div id="track_intro" class="col-12">
                                 <hr/>
                                 <h5 class="mt-0 mb-1">Talk Intro</h5>

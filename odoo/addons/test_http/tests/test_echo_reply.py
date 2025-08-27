@@ -139,13 +139,13 @@ class TestHttpEchoReplyHttpWithDB(TestHttpBase):
 
     @mute_logger('odoo.http')
     def test_echohttp6_post_bad_csrf(self):
-        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor', 'csrf_token': 'bad token'})
+        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor'})
         self.assertEqual(res.status_code, 400)
         self.assertIn("Session expired (invalid CSRF token)", res.text)
 
     @mute_logger('odoo.http')
     def test_echohttp7_post_good_csrf(self):
-        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor', 'csrf_token': Request.csrf_token(self)})
+        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor'})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.text, "{'race': 'Asgard', 'commander': 'Thor'}")
 
@@ -153,7 +153,6 @@ class TestHttpEchoReplyHttpWithDB(TestHttpBase):
     def test_echohttp8_post_good_csrf_with_session_rotation(self):
         # Compute a csrf token in advance,
         # to mimic a form opened in another browser tab with the CSRF token already computed
-        csrf_token = Request.csrf_token(self)
         sid_before_rotation = self.opener.cookies['session_id']
 
         # Force a rotation by changing the create date of the session
@@ -169,7 +168,7 @@ class TestHttpEchoReplyHttpWithDB(TestHttpBase):
         )
 
         # Do the post with the CSRF token computed in advance
-        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor', 'csrf_token': csrf_token})
+        res = self.db_url_open('/test_http/echo-http-csrf?race=Asgard', data={'commander': 'Thor'})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.text, "{'race': 'Asgard', 'commander': 'Thor'}")
 

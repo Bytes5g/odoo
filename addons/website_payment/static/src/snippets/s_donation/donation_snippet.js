@@ -138,7 +138,6 @@ export class DonationSnippet extends Interaction {
         const inputsParams = [
             ["amount", amount],
             ["currency_id", this.currency.id],
-            ["csrf_token", odoo.csrf_token],
             ["donation_options", JSON.stringify(this.el.dataset)],
         ];
 

@@ -58,7 +58,6 @@ class TestAuthLDAP(BaseCase):
             self.assertFalse(cr.rowcount, "User should not be present")
 
         body = self.url_open("/web/login").text
-        csrf = re.search(r'csrf_token: "(\w*?)"', body).group(1)
 
         with patch.object(self.registry["res.company.ldap"], "_get_ldap_dicts", _get_ldap_dicts),\
             patch.object(self.registry["res.company.ldap"], "_authenticate", _authenticate):
@@ -67,7 +66,6 @@ class TestAuthLDAP(BaseCase):
                 data={
                     "login": "test_ldap_user",
                     "password": "test",
-                    "csrf_token": csrf,
                 },
             )
             res.raise_for_status()
