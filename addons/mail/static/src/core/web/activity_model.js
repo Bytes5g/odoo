@@ -37,7 +37,7 @@ import { formatDate, formatDateTime } from "@web/core/l10n/dates";
 export class Activity extends Record {
     static id = "id";
     /** @type {Object.<number, import("models").Activity>} */
-    static records = {};
+    static records;
     /** @returns {import("models").Activity} */
     static get(data) {
         return super.get(data);

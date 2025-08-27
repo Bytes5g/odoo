@@ -1080,3 +1080,83 @@ test("Can assign new record on Many field with One inverse", async () => {
     expectRecord(file2.thread).toEqual(thread);
     expect(file1.thread).toBe(undefined);
 });
+
+test("Deleted records are not returned by 'Model.records' nor 'Model.get()'", async () => {
+    /**
+     * Record has a 2-step record deletion:
+     * - "soft" deletion, where the record is flagged for deletion but object is not removed from the store system structurally
+     * - "hard" deletion, where the object is fully removed from store system structurally
+     * The soft "deletion" is useful for stuffs like onDelete() hooks that tell which record has been removed from a relation,
+     * with object reference, even when the record will be hard-deleted as a consequence.
+     * `Model.records` and `Model.get()` are intended for business-code uses, therefore they should make sure to not return
+     * records that are soft-deleted, as this could lead to critical section where business code is using a deleted record.
+     */
+    function assertExists(store) {
+        const msg = store.Message.get("msg-1");
+        if (msg) {
+            expect(toRaw(msg).exists()).toBe(true);
+        }
+        for (const msg of Object.values(store.Message.records)) {
+            expect(toRaw(msg).exists()).toBe(true);
+        }
+    }
+    let deleting = false;
+    (class Thread extends Record {
+        static id = "name";
+        name;
+        messages = Record.many("Message", { inverse: "thread" });
+        get hasMessages() {
+            return this.messages.length > 0;
+        }
+    }).register(localRegistry);
+    (class Message extends Record {
+        static id = "content";
+        content;
+        thread = Record.one("Thread");
+    }).register(localRegistry);
+    (class DiscussApp extends Record {
+        static id = "id";
+        id;
+        thread = Record.one("Thread");
+        allMessagesInStore = Record.many("Message", {
+            compute() {
+                if (deleting) {
+                    expect.step("allMessagesInStore:compute");
+                }
+                expect(this.thread.hasMessages).toBe(
+                    Boolean(Object.values(store.Message.records).length > 0)
+                );
+                assertExists(this.store);
+                return Object.values(store.Message.records);
+            },
+            eager: true,
+        });
+    }).register(localRegistry);
+    const store = await start();
+    const thread = store.Thread.insert({ name: "General" });
+    store.DiscussApp.insert({ thread });
+    const message = store.Message.insert({ content: "msg-1", thread });
+    expectRecord(thread.messages[0]).toEqual(message);
+    expectRecord(store.Message.get("msg-1")).toEqual(message);
+    expectRecord(store.Message.records[message.localId]).toEqual(message);
+    deleting = true;
+    message.delete();
+    deleting = false;
+    /**
+     * Calling compute twice is important to trigger the compute method while in soft-deletion:
+     * store update cycle does changes in a single update loop in this order:
+     *   1. computed fields
+     *   2. field deletion
+     *   2. soft deletions
+     *   3. hard deletion
+     * When a record is soft-deleted, it's registered in hard deletion but this happens in the next loop.
+     * This is intended to give chances for field deletion to notify the record that has been deleted as the genuine object,
+     * and hard delete this record after all of them have been notified in this 2nd update loop.
+     */
+    expect.verifySteps([
+        "allMessagesInStore:compute", // from observing thread.hasMessages has changed
+        "allMessagesInStore:compute", // from store.Message.records having changed
+    ]);
+    assertExists(store);
+    expect(thread.messages.length).toEqual(0);
+});

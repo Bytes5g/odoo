@@ -3,6 +3,7 @@ import {
     ATTR_SYM,
     FIELD_DEFINITION_SYM,
     IS_DELETED_SYM,
+    IS_DELETING_SYM,
     MANY_SYM,
     ONE_SYM,
     OR_SYM,
@@ -29,8 +30,25 @@ export class Record {
     static env;
     /** @type {import("@web/env").OdooEnv} */
     env;
-    /** @type {Object<string, Record>} */
-    static records;
+    /**
+     * Same as @see _records but filtering on records that are not deleted, including in the process of being deleted.
+     * Business code should use this over @see _records.
+     *
+     * @type {Object<string, Record>}
+     */
+    static get records() {
+        return Object.fromEntries(
+            Object.entries(this._records).filter(([_, record]) => toRaw(record)?._raw.exists())
+        );
+    }
+    /**
+     * Object that maps localId to record of the current model.
+     * Note that this is object that maps the object into the system: records that are "soft" deleted and about to be
+     * hard-deleted are present in this object. Because of this, business-code should use @see records instead.
+     *
+     * @type {Object<string, Record>}
+     */
+    static _records;
     /** @type {import("models").Store} */
     static store;
     /** @param {() => any} fn */
@@ -42,7 +60,11 @@ export class Record {
     }
     static get(data) {
         const Model = toRaw(this);
-        return this.records[Model.localId(data)];
+        const res = this._records[Model.localId(data)];
+        if (!toRaw(res)?._raw.exists()) {
+            return undefined;
+        }
+        return res;
     }
     static getName() {
         return this._name || this.name;
@@ -188,7 +210,7 @@ export class Record {
             const record = toRaw(recordProxy)._raw;
             Object.assign(record._, { localId: Model.localId(ids) });
             Object.assign(recordProxy, { ...ids });
-            Model.records[record.localId] = recordProxy;
+            Model._records[record.localId] = recordProxy;
             if (record.Model.getName() === "Store") {
                 Object.assign(record, {
                     env: Model._rawStore.env,
@@ -345,8 +367,8 @@ export class Record {
      * (so it works with OWL reactivity), and it's the actual object
      * that store the records.
      *
-     * Indeed, `this.constructor.records` is there to initiate `records`
-     * on the store entry, but the class `static records` is not actually
+     * Indeed, `this.constructor._records` is there to initiate `records`
+     * on the store entry, but the class `static _records` is not actually
      * used because it's non-reactive, and we don't want to persistently
      * store records on class, to make sure different tests do not share
      * records.
@@ -389,7 +411,7 @@ export class Record {
     }
 
     exists() {
-        return !this._[IS_DELETED_SYM];
+        return !this._[IS_DELETED_SYM] && !this._[IS_DELETING_SYM];
     }
 
     /** @param {Record} record */

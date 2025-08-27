@@ -21,7 +21,7 @@ import { isMobileOS } from "@web/core/browser/feature_detection";
 export class Thread extends Record {
     static id = AND("model", "id");
     /** @type {Object.<string, import("models").Thread>} */
-    static records = {};
+    static records;
     /** @returns {import("models").Thread} */
     static get(data) {
         return super.get(data);

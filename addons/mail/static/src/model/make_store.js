@@ -145,7 +145,16 @@ export function makeStore(env, { localRegistry } = {}) {
         Object.assign(Model, {
             Class,
             env,
-            records: reactive({}),
+            _records: reactive({}),
+        });
+        Object.defineProperty(Model, "records", {
+            get() {
+                return Object.fromEntries(
+                    Object.entries(this._records).filter(([_, record]) =>
+                        toRaw(record)?._raw.exists()
+                    )
+                );
+            },
         });
         Models[Model.getName()] = Model;
         store[Model.getName()] = Model;
