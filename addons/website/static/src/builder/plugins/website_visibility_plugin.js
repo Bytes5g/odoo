@@ -1,4 +1,3 @@
-import { isMobileView } from "@html_builder/utils/utils";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import {
@@ -8,6 +7,7 @@ import {
 
 export class WebsiteVisibilityPlugin extends Plugin {
     static id = "websiteVisibilityPlugin";
+    static dependencies = ["responsiveLayout"];
 
     resources = {
         system_classes: ["o_conditional_hidden"],
@@ -34,7 +34,7 @@ export class WebsiteVisibilityPlugin extends Plugin {
             editingEl.matches(DEVICE_VISIBILITY_OPTION_SELECTOR) ||
             editingEl.matches(VISIBILITY_OPTION_SELECTOR)
         ) {
-            const isMobilePreview = isMobileView(editingEl);
+            const isMobilePreview = this.dependencies.responsiveLayout.isMobileView(editingEl);
             const isMobileHidden = editingEl.classList.contains("o_snippet_mobile_invisible");
             const isDesktopHidden = editingEl.classList.contains("o_snippet_desktop_invisible");
             if ((isMobileHidden && isMobilePreview) || (isDesktopHidden && !isMobilePreview)) {

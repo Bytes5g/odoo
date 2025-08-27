@@ -29,11 +29,13 @@ import { CarouselOptionTranslationPlugin } from "./plugins/carousel_option_trans
 import { ThemeTab } from "./plugins/theme/theme_tab";
 import { TranslateTableOfContentOptionPlugin } from "./plugins/options/table_of_content_option_plugin_translate";
 import { BuilderContentEditablePlugin } from "@html_builder/core/builder_content_editable_plugin";
+import { ResponsiveLayoutPlugin } from "@html_builder/core/responsive_layout_plugin";
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
 import { MonetaryFieldPlugin } from "@html_builder/plugins/monetary_field_plugin";
 import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plugin";
 
 const TRANSLATION_PLUGINS = [
+    ResponsiveLayoutPlugin,
     BuilderOptionsTranslationPlugin,
     BuilderActionsPlugin,
     BuilderComponentPlugin,
