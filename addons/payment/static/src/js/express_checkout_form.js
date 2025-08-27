@@ -64,7 +64,6 @@ publicWidget.registry.PaymentExpressCheckoutForm = publicWidget.Widget.extend({
             'tokenization_requested': false,
             'landing_route': this.paymentContext['landingRoute'],
             'access_token': this.paymentContext['accessToken'],
-            'csrf_token': odoo.csrf_token,
         };
     },
 

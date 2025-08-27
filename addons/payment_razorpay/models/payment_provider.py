@@ -118,7 +118,6 @@ class PaymentProvider(models.Model):
         params = {
             'return_url': f'{self.get_base_url()}{RazorpayController.OAUTH_RETURN_URL}',
             'provider_id': self.id,
-            'csrf_token': request.csrf_token(),
         }
         authorization_url = f'{const.OAUTH_URL}/authorize?{urlencode(params)}'
         return {

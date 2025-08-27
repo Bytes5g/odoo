@@ -60,7 +60,6 @@ export class FileInput extends Component {
     get httpParams() {
         const { resId, resModel } = this.props;
         const params = {
-            csrf_token: odoo.csrf_token,
             ufile: [...this.fileInputRef.el.files],
         };
         if (resModel) {
@@ -79,7 +78,6 @@ export class FileInput extends Component {
     /**
      * Upload an attachment to the given route with the given parameters:
      * - ufile: list of files contained in the file input
-     * - csrf_token: CSRF token provided by the odoo global object
      * - resModel: a specific model which will be given when creating the attachment
      * - resId: the id of the resModel target instance
      */

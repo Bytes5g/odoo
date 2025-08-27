@@ -19,7 +19,6 @@
                 id="o_wbooth_contact_details_form"
                 t-att-data-event-id="event.id"
                 class="col-12 col-lg-9 col-xl-8 js_website_submit_form">
-                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <input type="hidden" name="booth_category_id" t-att-value="booth_category.id"/>
                 <input type="hidden" name="event_booth_ids" t-att-value="event_booths.ids"/>
                 <div id="o_wbooth_contact_details" class="pt-4">

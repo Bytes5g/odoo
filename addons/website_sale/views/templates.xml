@@ -1990,12 +1990,6 @@
                                         />
                                     </t>
                                     <form t-if="product._is_add_to_cart_possible()">
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            t-att-value="request.csrf_token()"
-                                            t-nocache="The csrf token must always be up to date."
-                                        />
                                         <div>
                                             <t
                                                 t-if="not is_view_active('website_sale.cta_wrapper_boxed')"
@@ -3253,7 +3247,6 @@
             method="post"
             name="coupon_code"
         >
-            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()" t-nocache="The csrf token must always be up to date."/>
             <div class="input-group w-100">
                 <input name="promo" class="form-control" type="text" placeholder="Discount code..." t-att-value="website_sale_order.pricelist_id.code or None"/>
                 <button type="submit" class="btn btn-light border">Apply</button>
@@ -3289,10 +3282,6 @@
                               target="_self"
                               action="/shop/payment/validate"
                               method="post">
-                            <input type="hidden"
-                                   name="csrf_token"
-                                   t-att-value="request.csrf_token()"
-                                   t-nocache="The csrf token must always be up to date."/>
                             <t t-if="not hide_payment_button" t-call="payment.submit_button">
                                 <t t-set="submit_button_label">Confirm Order</t>
                             </t>

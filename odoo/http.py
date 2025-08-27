@@ -126,6 +126,7 @@ route_wrapper, closure of the http.route decorator
 endpoint
   The @route(...) decorated controller method.
 """
+import secrets
 
 import odoo.init  # import first for core setup
 
@@ -154,7 +155,7 @@ from http import HTTPStatus
 from io import BytesIO
 from os.path import join as opj
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 from zlib import adler32
 
 import babel.core
@@ -256,25 +257,17 @@ if geoip2:
 MISSING_CSRF_WARNING = """\
 No CSRF validation token provided for path %r
 
-Odoo URLs are CSRF-protected by default (when accessed with unsafe
+Odoo `http` endpoints are CSRF-protected by default (when accessed with unsafe
 HTTP methods). See
 https://www.odoo.com/documentation/master/developer/reference/addons/http.html#csrf
 for more details.
 
-* if this endpoint is accessed through Odoo via py-QWeb form, embed a CSRF
-  token in the form, Tokens are available via `request.csrf_token()`
-  can be provided through a hidden input and must be POST-ed named
-  `csrf_token` e.g. in your form add:
-      <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+If the endpoint specifically needs to be accessed *via a browser in a cross-site
+manner* you will need to disable CSRF protection (and implement your own
+protection if necessary) by passing the `csrf=False` parameter to the `route`
+decorator.
 
-* if the form is generated or posted in javascript, the token value is
-  available as `csrf_token` on `web.core` and as the `csrf_token`
-  value in the default js-qweb execution context
-
-* if the form is accessed by an external third party (e.g. REST API
-  endpoint, payment gateway callback) you will need to disable CSRF
-  protection (and implement your own protection if necessary) by
-  passing the `csrf=False` parameter to the `route` decorator.
+Note that programmatic accesses are generally not concerned.
 """
 
 NOT_FOUND_NODB = """\
@@ -1915,44 +1908,37 @@ class Request:
         :returns: ASCII token string
         :rtype: str
         """
-        secret = self.env['ir.config_parameter'].sudo().get_param('database.secret')
-        if not secret:
-            raise ValueError("CSRF protection requires a configured database secret")
-
+        warnings.warn(
+            "csrf tokens are not used anymore for CSRF validation",
+            stacklevel=2,
+            category=DeprecationWarning,
+        )
         # if no `time_limit` => distant 1y expiry so max_ts acts as salt, e.g. vs BREACH
         max_ts = int(time.time() + (time_limit or CSRF_TOKEN_SALT))
-        msg = f'{self.session.sid[:STORED_SESSION_BYTES]}{max_ts}'.encode()
 
-        hm = hmac.new(secret.encode('ascii'), msg, hashlib.sha1).hexdigest()
+        hm = secrets.token_hex(16)
         return f'{hm}o{max_ts}'
 
-    def validate_csrf(self, csrf):
+    def validate_csrf(self, _: object) -> bool:
+        """Is the request CSRF-safe?
         """
-        Is the given csrf token valid ?
-
-        :param str csrf: The token to validate.
-        :returns: ``True`` when valid, ``False`` when not.
-        :rtype: bool
-        """
-        if not csrf:
-            return False
-
-        secret = self.env['ir.config_parameter'].sudo().get_param('database.secret')
-        if not secret:
-            raise ValueError("CSRF protection requires a configured database secret")
-
-        hm, _, max_ts = csrf.rpartition('o')
-        msg = f'{self.session.sid[:STORED_SESSION_BYTES]}{max_ts}'.encode()
-
-        if max_ts:
-            try:
-                if int(max_ts) < int(time.time()):
-                    return False
-            except ValueError:
+        headers = self.httprequest.headers
+        match headers.get('Sec-Fetch-Site'):
+            case None:
+                pass  # Fallthrough to check the Origin header
+            case 'same-origin' | 'none':
+                return True
+            case _:
                 return False
 
-        hm_expected = hmac.new(secret.encode('ascii'), msg, hashlib.sha1).hexdigest()
-        return consteq(hm, hm_expected)
+        if origin := headers.get('Origin'):
+            # fallback for older browsers, does not protect against http/https
+            # cross-origin unless HSTS is enabled, as Host does not include
+            # scheme)
+            return urlsplit(origin).netloc == headers.get('Host')
+
+        # not from a browser => csrf not a concern
+        return True
 
     def default_context(self):
         return dict(get_default_session()['context'], lang=self.default_lang())
@@ -2452,10 +2438,7 @@ class HttpDispatcher(Dispatcher):
 
             token = self.request.params.pop('csrf_token', None)
             if not self.request.validate_csrf(token):
-                if token is not None:
-                    _logger.warning("CSRF validation failed on path '%s'", self.request.httprequest.path)
-                else:
-                    _logger.warning(MISSING_CSRF_WARNING, request.httprequest.path)
+                _logger.warning("CSRF validation failed on path '%s'", self.request.httprequest.path)
                 raise werkzeug.exceptions.BadRequest('Session expired (invalid CSRF token)')
 
         if self.request.db:
@@ -2631,7 +2614,7 @@ class Application:
         the given ``host``.
         """
 
-        netloc, path = urlparse(url)[1:3]
+        netloc, path = urlsplit(url)[1:3]
         try:
             path_netloc, module, static, resource = path.split('/', 3)
         except ValueError:

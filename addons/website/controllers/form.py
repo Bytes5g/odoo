@@ -30,6 +30,7 @@ class WebsiteForm(http.Controller):
     # Check and insert values from the form on the model <model>
     @http.route('/website/form/<string:model_name>', type='http', auth="public", methods=['POST'], website=True, csrf=False, captcha='website_form')
     def website_form(self, model_name, **kwargs):
+        # FIXME: ???
         # Partial CSRF check, only performed when session is authenticated, as there
         # is no real risk for unauthenticated sessions here. It's a common case for
         # embedded forms now: SameSite policy rejects the cookies, so the session

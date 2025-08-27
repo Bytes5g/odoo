@@ -36,7 +36,6 @@
             <t t-call="web.login_layout">
                 <div class="oe_structure" id="oe_structure_signup_top"/>
                 <form class="oe_signup_form" role="form" method="post" t-if="not message" data-captcha="signup">
-                  <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
                     <div class="mb-3 field-name">
                         <label for="name" class="form-label">Name</label>
@@ -79,7 +78,6 @@
                 </div>
 
                 <form class="oe_reset_password_form" role="form" method="post" t-if="not message" data-captcha="password_reset">
-                  <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
                     <t t-if="token and not invalid_token">
                         <t t-call="auth_signup.fields">

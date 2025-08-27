@@ -57,7 +57,6 @@ class XlsxCreatorCase(common.HttpCase):
                 '/web/export/xlsx',
                 data={
                     'data': json.dumps(dict(self.default_params, **params)),
-                    'csrf_token': http.Request.csrf_token(self),
                 },
             )
         return self.worksheet

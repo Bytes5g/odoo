@@ -29,17 +29,12 @@ async function createFileInput({ mockPost, mockAdd, props }) {
 // Tests
 // -----------------------------------------------------------------------------
 
-beforeEach(() => {
-    patchWithCleanup(odoo, { csrf_token: "dummy" });
-});
-
 test("Upload a file: default props", async () => {
     expect.assertions(5);
 
     await createFileInput({
         mockPost: (route, params) => {
             expect(params).toEqual({
-                csrf_token: "dummy",
                 ufile: [],
             });
             expect.step(route);
@@ -84,7 +79,6 @@ test("Upload a file: custom attachment", async () => {
             expect(params).toEqual({
                 id: 5,
                 model: "res.model",
-                csrf_token: "dummy",
                 ufile: [],
             });
             expect.step(route);

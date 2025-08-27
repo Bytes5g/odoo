@@ -20,7 +20,7 @@ export class PaymentPostProcessing extends Interaction {
             try {
                 // Fetch the post-processing values from the server.
                 const postProcessingValues = await this.waitFor(
-                    rpc('/payment/status/poll', { csrf_token: odoo.csrf_token })
+                    rpc('/payment/status/poll')
                 );
 
                 // Redirect the user to the landing route if the transaction reached a final state.

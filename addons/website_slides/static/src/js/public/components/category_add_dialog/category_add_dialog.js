@@ -11,7 +11,6 @@ export class CategoryAddDialog extends ConfirmationDialog {
     setup() {
         super.setup();
         this.inputRef = useAutofocus();
-        this.csrf_token = odoo.csrf_token;
         this.lastInputValue;
     }
 

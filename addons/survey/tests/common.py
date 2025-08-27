@@ -177,10 +177,6 @@ class SurveyCase(common.TransactionCase):
         with self.assertQueryCount(query_count) if query_count else nullcontext():
             return self.url_open(url, json={'params': post_data})
 
-    def _find_csrf_token(self, text):
-        csrf_token_re = re.compile("(input.+csrf_token.+value=\")([a-f0-9]{40}o[0-9]*)", re.MULTILINE)
-        return csrf_token_re.search(text).groups()[1]
-
     def _prepare_post_data(self, question, answers, post_data):
         values = answers if isinstance(answers, list) else [answers]
         if question.question_type == 'multiple_choice':
@@ -198,10 +194,10 @@ class SurveyCase(common.TransactionCase):
             post_data[question.id] = str(values)
         return post_data
 
-    def _answer_question(self, question, answer, answer_token, csrf_token, button_submit='next',
+    def _answer_question(self, question, answer, answer_token, button_submit='next',
                          submit_query_count=None, access_page_query_count=None):
         # Employee submits the question answer
-        post_data = self._format_submission_data(question, answer, {'csrf_token': csrf_token, 'token': answer_token, 'button_submit': button_submit})
+        post_data = self._format_submission_data(question, answer, {'token': answer_token, 'button_submit': button_submit})
         response = self._access_submit(question.survey_id, answer_token, post_data, query_count=submit_query_count)
         self.assertResponse(response, 200)
 
@@ -209,12 +205,11 @@ class SurveyCase(common.TransactionCase):
         response = self._access_page(question.survey_id, answer_token, query_count=access_page_query_count)
         self.assertResponse(response, 200)
 
-    def _answer_page(self, page, answers, answer_token, csrf_token):
+    def _answer_page(self, page, answers, answer_token):
         post_data = {}
         for question, answer in answers.items():
             post_data[question.id] = answer.id
         post_data['page_id'] = page.id
-        post_data['csrf_token'] = csrf_token
         post_data['token'] = answer_token
         response = self._access_submit(page.survey_id, answer_token, post_data)
         self.assertResponse(response, 200)

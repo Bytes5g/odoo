@@ -56,12 +56,6 @@
         t-att-aria-label="product.name"
     >
         <div t-attf-class="oe_product_image position-relative flex-grow-0 overflow-hidden">
-            <input
-                type="hidden"
-                name="csrf_token"
-                t-att-value="request.csrf_token()"
-                t-nocache="The csrf token must always be up to date."
-            />
 
             <!-- Fetch Images Data -->
             <!-- Use `variant` instead of reassigning `product_variant` beacause it's used to infer

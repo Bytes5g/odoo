@@ -67,7 +67,6 @@
             <div class="row mb-3">
                 <label class="form-label col-lg-2" for="content">Title</label>
                 <div class="col">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input type="text" name="post_name" required="required" pattern=".*\S.*" t-att-value="post_name"
                         class="form-control" placeholder="Write a clear, explicit and concise title" title="Title must not be empty"/>
                     <input type="hidden" name="karma" t-att-value="user.karma" id="karma"/>
@@ -155,7 +154,6 @@
         </div>
 
         <form t-attf-action="/forum/#{slug(forum)}/post/#{slug(post)}/save" method="post" role="form" class="tag_text js_website_submit_form js_wforum_submit_form o_wforum_readable">
-            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <div t-if="not is_answer" class="row mb-3">
                 <label class="form-label col-lg-2" for="post_name">Title</label>
                 <div class="col">

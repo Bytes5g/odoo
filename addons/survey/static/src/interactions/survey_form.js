@@ -879,7 +879,7 @@ export class SurveyForm extends Interaction {
      */
     prepareSubmitValues(formData, params) {
         for (const [key, value] of formData) {
-            if (["csrf_token", "page_id", "question_id", "token"].includes(key)) {
+            if (["page_id", "question_id", "token"].includes(key)) {
                 params[key] = value;
             }
         }

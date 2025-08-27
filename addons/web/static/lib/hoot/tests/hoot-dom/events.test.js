@@ -1810,7 +1810,6 @@ describe(parseUrl(import.meta.url), () => {
     test("form submissions are redirected to mocked fetch", async () => {
         await mountForTest(/* xml */ `
             <form action="/submit/url" method="POST">
-                <input type="hidden" name="csrf_token" value="CSRF_TOKEN_VALUE" />
                 <input type="text" name="name" />
                 <input type="number" name="experience" />
                 <input type="file" name="picture" />
@@ -1822,7 +1821,6 @@ describe(parseUrl(import.meta.url), () => {
 
             expect(method).toBe("post");
             expect(body).toBeInstanceOf(FormData);
-            expect(body.get("csrf_token")).toBe("CSRF_TOKEN_VALUE");
             expect(body.get("name")).toBe("Pierre");
             expect(body.get("experience")).toBe("3");
             expect(body.get("picture").name).toBe("/picture_128.png");

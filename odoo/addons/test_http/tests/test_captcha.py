@@ -24,13 +24,13 @@ class TestCaptcha(HttpCase):
 
     def test_post_valid(self):
         with self.patch_captcha_valid(True):
-            res = self.url_open('/web/login', data={'csrf_token': http.Request.csrf_token(self), 'login': '_', 'password': '_'})
+            res = self.url_open('/web/login', data={'login': '_', 'password': '_'})
             res.raise_for_status()
 
     @mute_logger('odoo.http')
     def test_post_invalid(self):
         with self.patch_captcha_valid(False):
-            res = self.url_open('/web/login', data={'csrf_token': http.Request.csrf_token(self), 'login': '_', 'password': '_'})
+            res = self.url_open('/web/login', data={'login': '_', 'password': '_'})
             self.assertEqual(res.status_code, HTTPStatus.UNPROCESSABLE_ENTITY)
             self.assertIn("CAPTCHA test", res.text)
 

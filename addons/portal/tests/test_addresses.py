@@ -82,11 +82,9 @@ class TestPortalAddresses(BaseCommon, HttpCase):
     def test_required_values(self):
         """Check that empty values for required fields are correctly caught."""
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
         for fname in ('name', 'email', 'street', 'city', 'country_id', 'phone'):
             res = self._submit_address_values({
                 **self.default_address_values,
-                'csrf_token': csrf_token,
                 'partner_id': self.portal_user.partner_id.id,
                 fname: '',
             })
@@ -95,24 +93,20 @@ class TestPortalAddresses(BaseCommon, HttpCase):
     def test_email_validation(self):
         """Check that wrong email values are correctly caught."""
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'email': 'hello',
             'street': False,
         })
         self.assertIn('email', res['invalid_fields'])
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'email': 'hello@.com',
             'street': False,
         })
         self.assertIn('email', res['invalid_fields'])
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'email': 'hello@oo.',
             'street': False,
         })
@@ -120,8 +114,6 @@ class TestPortalAddresses(BaseCommon, HttpCase):
 
     def test_internal_user_cannot_update_name(self):
         self.authenticate(self.internal_user.login, self.internal_user.login)
-        csrf_token = Request.csrf_token(self)
-
         internal_partner = self.internal_user.partner_id
         # Fill the incomplete address
         internal_partner.write(self.default_address_values)
@@ -130,14 +122,12 @@ class TestPortalAddresses(BaseCommon, HttpCase):
         res = self._submit_address_values({
             **self.default_address_values,
             'name': 'My name is nobody',
-            'csrf_token': csrf_token,
             'partner_id': internal_partner.id,
         })
         self.assertIn('name', res['invalid_fields'])
 
     def test_internal_user_cannot_update_email(self):
         self.authenticate(self.internal_user.login, self.internal_user.login)
-        csrf_token = Request.csrf_token(self)
 
         internal_partner = self.internal_user.partner_id
         # Fill the incomplete address
@@ -147,19 +137,16 @@ class TestPortalAddresses(BaseCommon, HttpCase):
         res = self._submit_address_values({
             **self.default_address_values,
             'email': 'new_email@hohoho.com',
-            'csrf_token': csrf_token,
             'partner_id': internal_partner.id,
         })
         self.assertIn('email', res['invalid_fields'])
 
     def test_vat_update(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
 
         res = self._submit_address_values({
             **self.default_address_values,
             'vat': 'BE0926372368',
-            'csrf_token': csrf_token,
             'partner_id': self.portal_user.partner_id.id,
         })
         self.assertEqual(res, {'redirectUrl': '/my/addresses'})
@@ -174,23 +161,19 @@ class TestPortalAddresses(BaseCommon, HttpCase):
         Customers are supposed to update it through their main address (and the route /my/account)
         """
         self.authenticate(self.account_a.login, self.account_a.login)
-        csrf_token = Request.csrf_token(self)
 
         res = self._submit_address_values({
             **self.default_address_values,
             'vat': 'BE0926372368',
-            'csrf_token': csrf_token,
             'partner_id': self.account_a.partner_id.id,
         })
         self.assertIn('vat', res['invalid_fields'])
 
     def test_main_address_update(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
 
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'partner_id': self.portal_user.partner_id.id,
         })
         self.assertEqual(res, {'redirectUrl': '/my/addresses'})
@@ -201,11 +184,9 @@ class TestPortalAddresses(BaseCommon, HttpCase):
 
     def test_success_url(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
 
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'partner_id': self.portal_user.partner_id.id,
             'callback': '/my/beautiful/url',
         })
@@ -217,11 +198,8 @@ class TestPortalAddresses(BaseCommon, HttpCase):
 
     def test_billing_address_creation(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
-
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'address_type': 'billing',
         })
         self.assertEqual(res, {'redirectUrl': '/my/addresses'})
@@ -235,11 +213,8 @@ class TestPortalAddresses(BaseCommon, HttpCase):
 
     def test_delivery_address_creation(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
-
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'address_type': 'delivery',
         })
         self.assertEqual(res, {'redirectUrl': '/my/addresses'})
@@ -253,11 +228,8 @@ class TestPortalAddresses(BaseCommon, HttpCase):
 
     def test_delivery_use_as_billing_address_creation(self):
         self.authenticate(self.portal_user.login, self.portal_user.login)
-        csrf_token = Request.csrf_token(self)
-
         res = self._submit_address_values({
             **self.default_address_values,
-            'csrf_token': csrf_token,
             'address_type': 'delivery',
             'use_delivery_as_billing': '1',
         })

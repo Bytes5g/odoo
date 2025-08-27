@@ -43,7 +43,6 @@ class TestWebsiteSession(HttpCaseWithUserDemo):
             res = self.url_open('/web/login', allow_redirects=False, data={
                 'login': 'demo',
                 'password': 'demo',
-                'csrf_token': http.Request.csrf_token(self),
             })
             res.raise_for_status()
         self.assertEqual(res.status_code, 303)

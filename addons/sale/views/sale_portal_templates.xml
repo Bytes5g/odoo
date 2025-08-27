@@ -307,7 +307,6 @@
                     <div role="dialog" class="modal fade" id="modaldecline">
                         <div class="modal-dialog">
                             <form id="decline" method="POST" t-attf-action="/my/orders/#{sale_order.id}/decline?access_token=#{sale_order.access_token}" class="modal-content">
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <header class="modal-header">
                                     <h4 class="modal-title">Reject This Quotation</h4>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -411,7 +410,6 @@
             t-att-data-token="sale_order.access_token"
             class="js_accept_json modal-content js_website_submit_form"
         >
-            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <header class="modal-header">
                 <h4 class="modal-title">Validate Order</h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"/>

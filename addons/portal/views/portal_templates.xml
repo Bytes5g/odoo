@@ -471,7 +471,6 @@
                     <t t-esc="errors['password']"/>
                 </div>
                 <form action="/my/security" method="post" class="oe_reset_password_form">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input type="hidden" name="op" value="password"/>
                     <div class="mb-4">
                         <label for="current">Password:</label>
@@ -615,7 +614,6 @@
                                         </label>
                                     </div>
                                 </div>
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             </form>
                             <div class="modal-footer justify-content-start">
                                 <input type="submit" class="btn btn-danger" form="portal_deactivate_account_form"

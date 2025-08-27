@@ -84,7 +84,6 @@ class TestSurveyFlow(common.TestSurveyCommon, HttpCase):
         r = self._access_page(survey, answer_token)
         self.assertResponse(r, 200)
         self.assertAnswer(answers, 'new', self.env['survey.question'])
-        csrf_token = self._find_csrf_token(r.text)
 
         r = self._access_begin(survey, answer_token)
         self.assertResponse(r, 200)
@@ -94,7 +93,7 @@ class TestSurveyFlow(common.TestSurveyCommon, HttpCase):
             page0_q0.id: {'value': ['Alfred Poilvache']},
             page0_q1.id: {'value': ['44.0']},
         }
-        post_data = self._format_submission_data(page_0, answer_data, {'csrf_token': csrf_token, 'token': answer_token, 'button_submit': 'next'})
+        post_data = self._format_submission_data(page_0, answer_data, {'token': answer_token, 'button_submit': 'next'})
         r = self._access_submit(survey, answer_token, post_data, query_count=45)  # ! 45 without `website` (single app CI), 38 `survey+website`, 39 "full" runbot
         self.assertResponse(r, 200)
         answers.invalidate_recordset()  # TDE note: necessary as lots of sudo in controllers messing with cache
@@ -106,13 +105,12 @@ class TestSurveyFlow(common.TestSurveyCommon, HttpCase):
         # Customer is redirected on second page and begins filling it
         r = self._access_page(survey, answer_token)
         self.assertResponse(r, 200)
-        csrf_token = self._find_csrf_token(r.text)
 
         # Customer submit second page answers
         answer_data = {
             page1_q0.id: {'value': [page1_q0.suggested_answer_ids.ids[0], page1_q0.suggested_answer_ids.ids[1]]},
         }
-        post_data = self._format_submission_data(page_1, answer_data, {'csrf_token': csrf_token, 'token': answer_token, 'button_submit': 'next'})
+        post_data = self._format_submission_data(page_1, answer_data, {'token': answer_token, 'button_submit': 'next'})
         r = self._access_submit(survey, answer_token, post_data, query_count=40)  # ! 37 without `website`, 32 `survey+website`, 40 "full" runbot
         self.assertResponse(r, 200)
         answers.invalidate_recordset()  # TDE note: necessary as lots of sudo in controllers messing with cache

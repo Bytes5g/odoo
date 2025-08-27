@@ -140,7 +140,6 @@ class PaymentProvider(models.Model):
         # from IAP, because Mercado Pago doesn't JSON dumps in that parameter.
         return_url_params = {
             'provider_id': self.id,
-            'csrf_token': request.csrf_token(),
         }
         return_url = urljoin(self.get_base_url(), const.OAUTH_RETURN_ROUTE)
         proxy_url_params = {

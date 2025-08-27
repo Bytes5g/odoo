@@ -34,7 +34,6 @@
     <div class="d-flex d-print-none justify-content-end flex-wrap gap-2 w-100 mt-3">
         <h1 class="my-0 me-auto pe-sm-4 h3-fs">Exhibitors</h1>
         <form class="o_wevent_event_tags_form d-none d-lg-block" action="#" method="POST">
-            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <div class="o_wesponsor_topbar_filters o_wevent_index_topbar_filters d-flex gap-2"/>
         </form>
         <div class="d-flex w-100 w-lg-auto">
@@ -118,7 +117,6 @@
                                 All Countries
                             </span>
                         </li>
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <t t-foreach="sponsor_countries" t-as="sponsor_country">
                             <li class="list-group-item border-bottom-0 py-1">
                                 <span t-out="sponsor_country.name"

@@ -139,7 +139,6 @@ class MailControllerAttachmentCommon(MailControllerCommon):
             res = self.url_open(
                 url="/mail/attachment/upload",
                 data={
-                    "csrf_token": Request.csrf_token(self),
                     "is_pending": True,
                     "thread_id": document.id,
                     "thread_model": document._name,

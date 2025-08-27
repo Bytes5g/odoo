@@ -158,7 +158,6 @@ export class Subscribe extends Interaction {
             .map((id_str) => parseInt(id_str));
         const result = await this.waitFor(
             rpc("/mailing/list/update", {
-                csrf_token: formData.get("csrf_token"),
                 document_id: this.customerData.documentId,
                 email: this.customerData.email,
                 hash_token: this.customerData.hashToken,
@@ -198,7 +197,6 @@ export class Subscribe extends Interaction {
         const optoutReasonId = parseInt(formData.get("opt_out_reason_id"));
         const result = await this.waitFor(
             rpc("/mailing/feedback", {
-                csrf_token: formData.get("csrf_token"),
                 document_id: this.customerData.documentId,
                 email: this.customerData.email,
                 feedback: formData.get("feedback"),

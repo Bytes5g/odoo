@@ -29,9 +29,7 @@ class TestAuthSignupFlowWith2faEnforced(HttpCaseWithUserPortal, HttpCaseWithUser
         # because there's no source address
         self.env.company.email = "mycompany@example.com"
 
-        # Get csrf_token
         self.authenticate(None, None)
-        csrf_token = http.Request.csrf_token(self)
 
         # Values from login form
         name = 'toto'
@@ -40,7 +38,6 @@ class TestAuthSignupFlowWith2faEnforced(HttpCaseWithUserPortal, HttpCaseWithUser
             'name': name,
             'password': 'mypassword',
             'confirm_password': 'mypassword',
-            'csrf_token': csrf_token,
         }
         response = self.url_open('/web/signup', data=payload)
         new_user = self.env['res.users'].search([('name', '=', name)])

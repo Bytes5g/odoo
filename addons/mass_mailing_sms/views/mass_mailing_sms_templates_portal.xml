@@ -12,7 +12,6 @@
                                     <input type="text" class="form-control" name="sms_number" id="sms_number" t-att-required="true" placeholder='e.g. "+1 (555) 123-4567"'/>
                                 </div>
                             </div>
-                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="trace_code" t-att-value="trace_code"/>
                             <input type="hidden" name="mailing_id" t-att-value="mailing_id"/>
                             <div class="mb-3 row">

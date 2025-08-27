@@ -370,10 +370,6 @@ export class Form extends Interaction {
             }
         }
 
-        if (odoo.csrf_token) {
-            formValues.csrf_token = odoo.csrf_token;
-        }
-
         const formData = new FormData();
         for (const [key, value] of Object.entries(formValues)) {
             formData.append(key, value);
