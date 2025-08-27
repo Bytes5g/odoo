@@ -76,4 +76,112 @@ patch(ProductScreen.prototype, {
         const res = this.pos.findTable(buffer);
         this.state.isValidBuffer = Boolean(res);
     },
+    async addProductToOrder(product) {
+        const config = this.pos.config;
+        const posCourses = this.pos.models["pos.course"];
+        const restaurantCourseModel = this.pos.models["restaurant.order.course"];
+        const order = this.pos.getOrder();
+
+        const availableCategIds = config.iface_available_categ_ids?.map((categ) => categ.id) || [];
+        const availablePosCourses = posCourses.filter((course) =>
+            course.categoryIds.some((catId) => availableCategIds.includes(catId))
+        );
+
+        if (!config.enable_course_allocation || !availablePosCourses.length) {
+            return await super.addProductToOrder(product);
+        }
+
+        const productCategoryIds = product.parentPosCategIds || [];
+        const existingRestaurantCourses = restaurantCourseModel.filter(
+            (course) => course.order_id?.uuid === order.uuid
+        );
+
+        const existingCourseForProduct = existingRestaurantCourses.find((course) =>
+            (course.line_ids[0]?.product_id?.parentPosCategIds || []).some((cat) =>
+                productCategoryIds.includes(cat)
+            )
+        );
+
+        const matchingPosCourse = availablePosCourses.find((course) =>
+            course.matchesCategories(productCategoryIds)
+        );
+
+        const selectedCourse = order.getSelectedCourse();
+        const isSelectedCourseDefault =
+            selectedCourse &&
+            availablePosCourses.some((course) =>
+                (selectedCourse.line_ids[0]?.product_id?.parentPosCategIds || []).some((catId) =>
+                    course.categoryIds.includes(catId)
+                )
+            );
+
+        let createdCourse = null;
+        const nextCourseIndex =
+            Math.max(...availablePosCourses.map((course) => course.normalizedSequence), 0) + 1;
+
+        const assignDefaultCourseToLines = () => {
+            const firstLineCategoryIds = order.lines[0]?.product_id?.parentPosCategIds || [];
+            const firstLinePosCourse = availablePosCourses.find((course) =>
+                course.matchesCategories(firstLineCategoryIds)
+            );
+            if (
+                order.lines.length > 0 &&
+                !firstLinePosCourse &&
+                existingRestaurantCourses.length === 0
+            ) {
+                const otherCourse = restaurantCourseModel.create({
+                    order_id: order,
+                    index: nextCourseIndex,
+                });
+
+                order.lines.forEach((line) => (line.course_id = otherCourse));
+            }
+        };
+
+        if (
+            !existingCourseForProduct &&
+            (matchingPosCourse || existingRestaurantCourses.length > 0)
+        ) {
+            assignDefaultCourseToLines();
+
+            if (matchingPosCourse) {
+                const existingCourseWithSameIndex = existingRestaurantCourses.find(
+                    (course) => course.index === matchingPosCourse.normalizedSequence
+                );
+                createdCourse = restaurantCourseModel.create({
+                    order_id: order,
+                    index: existingCourseWithSameIndex
+                        ? order.getNextCourseIndex()
+                        : matchingPosCourse.normalizedSequence,
+                });
+
+                order.selectCourse(createdCourse);
+            } else if (!matchingPosCourse && !isSelectedCourseDefault) {
+                order.selectCourse(selectedCourse);
+            } else {
+                createdCourse = restaurantCourseModel.create({
+                    order_id: order,
+                    index: nextCourseIndex,
+                });
+
+                order.selectCourse(createdCourse);
+            }
+        } else if (!matchingPosCourse && !isSelectedCourseDefault) {
+            order.selectCourse(selectedCourse);
+        } else if (existingCourseForProduct) {
+            order.selectCourse(existingCourseForProduct);
+        }
+
+        order.recomputeOrderData();
+
+        const initialLineCount = order.getOrderlines().length;
+
+        await super.addProductToOrder(product);
+
+        const finalLineCount = order.getOrderlines().length;
+
+        if (createdCourse && finalLineCount === initialLineCount) {
+            createdCourse.delete();
+        }
+    },
 });
