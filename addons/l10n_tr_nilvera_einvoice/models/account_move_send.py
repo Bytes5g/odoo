@@ -25,6 +25,17 @@ class AccountMoveSend(models.AbstractModel):
 
     def _get_alerts(self, moves, moves_data):
         alerts = super()._get_alerts(moves, moves_data)
+
+        if tr_companies_missing_required_codes := moves.company_id.filtered(
+            lambda c: not (c.partner_id.category_id.parent_id & self.env["res.partner.category"]._get_l10n_tr_official_mandatory_categories())
+        ):
+            alerts["tr_companies_missing_required_codes"] = {
+                "message": _("Please ensure that your company contact has either the 'MERSISNO' or 'TICARETSICILNO' tag with a value assigned."),
+                "action_text": _("View Company(s)"),
+                "action": tr_companies_missing_required_codes.partner_id._get_records_action(name=_("Check tags on company(s)")),
+                "level": "danger",
+            }
+
         if tr_partners_missing_address := moves.filtered(
                 lambda m: 'tr_nilvera' in moves_data[m]['extra_edis'] and (m.partner_id.country_code != 'TR' or not m.partner_id.city or not m.partner_id.state_id or not m.partner_id.street)
         ).partner_id:
