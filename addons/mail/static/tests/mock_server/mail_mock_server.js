@@ -1096,6 +1096,8 @@ function _process_request_for_all(store, name, params, context = {}) {
 function _process_request_for_internal_user(store, name, params) {
     /** @type {import("mock_models").ResUsers} */
     const ResUsers = this.env["res.users"];
+    /** @type {import("mock_models").ResPartner} */
+    const ResPartner = this.env["res.partner"];
     if (name === "systray_get_activities" && this.env.user?.partner_id) {
         const bus_last_id = this.env["bus.bus"].lastBusNotificationId;
         const groups = ResUsers._get_activity_groups();
@@ -1119,11 +1121,15 @@ function _process_request_for_internal_user(store, name, params) {
         store.add(CannedResponse.browse(cannedResponses));
     }
     if (name === "avatar_card") {
-        const userId = params.user_id;
-        const [user] = ResUsers.search([["id", "=", userId]]);
-        if (user) {
-            const fields = ResUsers._get_store_avatar_card_fields();
-            store.add(ResUsers.browse(user), makeKwArgs({ fields }));
+        const { user_id, partner_id } = params;
+        let partnerId = partner_id;
+        if (!partnerId) {
+            partnerId = ResUsers.browse(user_id)?.[0].partner_id;
+        }
+        const [partner] = ResPartner.search([["id", "=", partnerId]]);
+        if (partner) {
+            const fields = ResPartner._get_store_avatar_card_fields();
+            store.add(ResPartner.browse(partner), makeKwArgs({ fields }));
         }
     }
 }
