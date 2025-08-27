@@ -32,6 +32,9 @@ class ImLivechatChannelMemberHistory(models.Model):
     agent_expertise_ids = fields.Many2many(
         "im_livechat.expertise", compute="_compute_member_fields", store=True
     )
+    conversation_tag_ids = fields.Many2many(
+        "im_livechat.conversation.tag", "im_livechat_channel_member_history_conversation_tag_rel", compute="_compute_conversation_tag_ids", store=True
+    )
     avatar_128 = fields.Binary(compute="_compute_avatar_128")
 
     # REPORTING FIELDS
@@ -127,6 +130,11 @@ class ImLivechatChannelMemberHistory(models.Model):
     def _compute_avatar_128(self):
         for history in self:
             history.avatar_128 = history.partner_id.avatar_128 or history.guest_id.avatar_128
+
+    @api.depends("channel_id.livechat_conversation_tag_ids")
+    def _compute_conversation_tag_ids(self):
+        for history in self:
+            history.conversation_tag_ids = history.channel_id.livechat_conversation_tag_ids
 
     # ===================================================================
     # REPORTING
