@@ -26,4 +26,7 @@ body {
         padding: 0;
         border: none;
     }
+    .o_mass_mailing_value ~ .o_loading_screen {
+        display: none !important;
+    }
 }
