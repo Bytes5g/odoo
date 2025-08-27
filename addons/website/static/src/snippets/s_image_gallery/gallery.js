@@ -1,10 +1,9 @@
-import { Interaction } from "@web/public/interaction";
 import { registry } from "@web/core/registry";
 
 import { uniqueId } from "@web/core/utils/functions";
-import { renderToElement } from "@web/core/utils/render";
+import { BaseLightbox } from "../../interactions/base_lightbox_popup";
 
-export class Gallery extends Interaction {
+export class Gallery extends BaseLightbox {
     static selector = ".s_image_gallery:not(.o_slideshow)";
     dynamicContent = {
         "img": {
@@ -13,8 +12,9 @@ export class Gallery extends Interaction {
     };
 
     setup() {
-        this.modalEl = null;
-        this.originalSources = [...this.el.querySelectorAll("img")].map(img => img.getAttribute("src"));
+        super.setup();
+        this.originalSources =
+            [...this.el.querySelectorAll("img.o_image_popup")].map(img => img.getAttribute("src"));
     }
 
     /**
@@ -25,11 +25,14 @@ export class Gallery extends Interaction {
      */
     onClickImg(ev) {
         const clickedEl = ev.currentTarget;
-        if (this.modalEl || clickedEl.matches("a > img")) {
+        if (
+            clickedEl.matches("a > img") ||
+            !clickedEl.classList.contains("o_image_popup")
+        ) {
             return;
         }
 
-        let imageEls = this.el.querySelectorAll("img");
+        let imageEls = this.el.querySelectorAll("img.o_image_popup");
         const currentImageEl = clickedEl.closest("img");
         const currentImageIndex = [...imageEls].indexOf(currentImageEl);
         // We need to reset the images to their original source because it might
@@ -55,38 +58,14 @@ export class Gallery extends Interaction {
             ? "website.gallery.s_image_gallery_mirror.lightbox"
             : "website.gallery.slideshow.lightbox";
 
-        this.modalEl = renderToElement(lightboxTemplate, {
+        this.openLightbox(lightboxTemplate, {
             images: imageEls,
             index: currentImageIndex,
             dim: dimensions,
             interval: milliseconds || 0,
             ride: !milliseconds ? "false" : "carousel",
             id: uniqueId("slideshow_"),
-        });
-
-        this.onModalKeydownBound = this.onModalKeydown.bind(this);
-
-        this.modalEl.addEventListener("hidden.bs.modal", () => {
-            this.modalEl.classList.add("d-none");
-            for (const backdropEl of this.modalEl.querySelectorAll(".modal-backdrop")) {
-                backdropEl.remove(); // bootstrap leaves a modal-backdrop
-            }
-            const slideshowEl = this.modalEl.querySelector(".modal-body.o_slideshow");
-            this.services["public.interactions"].stopInteractions(slideshowEl);
-            this.modalEl.removeEventListener("keydown", this.onModalKeydownBound);
-            this.modalEl.remove();
-            this.modalEl = undefined;
-        });
-
-        this.modalEl.addEventListener("shown.bs.modal", () => {
-            const slideshowEl = this.modalEl.querySelector(".modal-body.o_slideshow");
-            this.services["public.interactions"].startInteractions(slideshowEl);
-            this.modalEl.addEventListener("keydown", this.onModalKeydownBound);
-        }, { once: true });
-
-        this.insert(this.modalEl, document.body);
-        const modalBS = new Modal(this.modalEl, { keyboard: true, backdrop: true });
-        modalBS.show();
+        }, { keyboard: true, backdrop: true });
     }
 
     /**
@@ -97,10 +76,7 @@ export class Gallery extends Interaction {
             const side = ev.key === "ArrowLeft" ? "prev" : "next";
             this.modalEl.querySelector(`.carousel-control-${side}`).click();
         }
-        if (ev.key === "Escape") {
-            // If the user is connected as an editor, prevent the backend header from collapsing.
-            ev.stopPropagation();
-        }
+        super.onModalKeydown(ev);
     }
 }
 
