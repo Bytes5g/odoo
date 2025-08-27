@@ -1670,6 +1670,9 @@ actual arch.
         if field and field.groups:
             group_definitions = self.env['res.groups']._get_group_definitions()
             node_info['model_groups'] &= group_definitions.parse(field.groups, raise_if_not_found=False)
+        field_name = node.get('field')
+        if field_name:
+            name_manager.must_have_fields(node, [field_name], node_info, ('field', field_name))
 
     def _postprocess_tag_search(self, node, name_manager, node_info):
         searchpanel = [child for child in node if child.tag == 'searchpanel']
