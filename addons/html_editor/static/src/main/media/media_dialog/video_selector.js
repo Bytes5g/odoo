@@ -65,6 +65,7 @@ export class VideoSelector extends Component {
             platform: null,
             vimeoPreviews: [],
             errorMessage: "",
+            isVertical: false,
         });
 
         this.PLATFORMS = {
@@ -72,6 +73,8 @@ export class VideoSelector extends Component {
             dailymotion: "dailymotion",
             vimeo: "vimeo",
             youku: "youku",
+            instagram: "instagram",
+            facebook: "facebook",
         };
 
         this.platformParams = {
@@ -122,6 +125,15 @@ export class VideoSelector extends Component {
                 platforms: [this.PLATFORMS.dailymotion],
                 urlParameter: () => "sharing-enable=0",
             },
+            is_vertical: {
+                label: _t("Vertical"),
+                platforms: [
+                    this.PLATFORMS.youtube,
+                    this.PLATFORMS.instagram,
+                    this.PLATFORMS.facebook,
+                ],
+                urlParameter: () => "vertical",
+            },
             start_from: {
                 label: _t("Start at"),
                 platforms: [
@@ -147,6 +159,7 @@ export class VideoSelector extends Component {
                     if (!src.includes("https:") && !src.includes("http:")) {
                         this.state.urlInput = "https:" + this.state.urlInput;
                     }
+                    this.state.isVertical = this.props.media.dataset.isVertical === "true";
                     await this.syncOptionsWithUrl();
                     if (status(this) === "destroyed") {
                         return;
@@ -193,6 +206,9 @@ export class VideoSelector extends Component {
     async onChangeOption(optionId) {
         this.state.options = this.state.options.map((option) => {
             if (option.id === optionId) {
+                if (option.id === "is_vertical") {
+                    this.state.isVertical = !this.state.isVertical;
+                }
                 // used "0" here, to set the initial "startAt" value if option is toggled on,
                 // for other option it works as truthy value.
                 return { ...option, value: !option.value && "00:00" };
@@ -253,6 +269,10 @@ export class VideoSelector extends Component {
             platform,
         } = await this._getVideoURLData(url, options);
 
+        // not a URL based options, that's why manually assigned.
+        if (params) {
+            params.isVertical = this.state.isVertical;
+        }
         if (!src) {
             this.state.errorMessage = _t("The provided url is not valid");
         } else if (!platform) {
@@ -303,10 +323,15 @@ export class VideoSelector extends Component {
         return selectedMedia.map((video) => {
             const div = document.createElement("div");
             div.dataset.oeExpression = video.src;
-            div.innerHTML =
-                '<div class="css_editable_mode_display"></div>' +
-                '<div class="media_iframe_video_size" contenteditable="false"></div>' +
-                '<iframe frameborder="0" contenteditable="false" allowfullscreen="allowfullscreen"></iframe>';
+            div.dataset.isVertical = video.params.isVertical;
+            const isVerticalClass = video.params.isVertical
+                ? "media_iframe_video_size_for_vertical"
+                : "media_iframe_video_size";
+            div.innerHTML = `
+                <div class="css_editable_mode_display"></div>
+                <div class="${isVerticalClass}" contenteditable="false"></div>
+                <iframe loading="lazy" frameborder="0" contenteditable="false" allowfullscreen="allowfullscreen"></iframe>
+            `;
 
             div.querySelector("iframe").src = video.src;
             return div;
@@ -356,6 +381,9 @@ export class VideoSelector extends Component {
                     break;
                 case "startTime":
                     value = urlParams.get("startTime") || urlParams.get("start");
+                    break;
+                case "vertical":
+                    value = this.state.isVertical ? "1" : "";
                     break;
                 default:
                     value = this.state.urlInput.includes(urlParameter);
