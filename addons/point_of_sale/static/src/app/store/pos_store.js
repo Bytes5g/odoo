@@ -23,6 +23,7 @@ import { batched } from "@web/core/utils/timing";
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { EditListPopup } from "./select_lot_popup/select_lot_popup";
 import { unique } from "@web/core/utils/arrays";
+import { deserializeDate, deserializeDateTime, formatDate, formatDateTime, parseDate, parseDateTime, serializeDate, serializeDateTime} from "@web/core/l10n/dates";
 
 /* Returns an array containing all elements of the given
  * array corresponding to the rule function {agg} and without duplicates
@@ -2184,6 +2185,22 @@ export class PosStore extends Reactive {
             cashier: this.get_cashier()?.name,
             header: this.config.receipt_header,
         };
+    }
+
+    getLocalDate(date) {
+        return formatDate(deserializeDate(date));
+    }
+
+    getLocalDateTime(dateTime) {
+        return formatDateTime(deserializeDateTime(dateTime));
+    }
+
+    getUTCDate(date) {
+        return serializeDate(parseDate(date));
+    }
+
+    getUTCDateTime(dateTime) {
+        return serializeDateTime(parseDateTime(dateTime));
     }
 
     isChildPartner(partner) {
