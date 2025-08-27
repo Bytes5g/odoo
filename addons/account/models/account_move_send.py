@@ -768,11 +768,11 @@ class AccountMoveSend(models.AbstractModel):
 
         # Update sending data of moves
         for move, move_data in moves_data.items():
-            if from_cron and move_data.get('error'):
-                move.sending_data = {'error': True}
-            else:
-                move.sending_data = False
-
+            if not move_data.get('error_but_retry'):
+                if from_cron and move_data.get('error'):
+                    move.sending_data = {'error': True}
+                else:
+                    move.sending_data = False
         # Return generated attachments.
         attachments = self.env['ir.attachment']
         for move, move_data in success.items():

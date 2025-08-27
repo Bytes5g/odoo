@@ -5898,7 +5898,7 @@ class AccountMove(models.Model):
             partner_moves_success = partner_moves - partner_moves_error
             if partner_moves_success:
                 partner._bus_send(*get_account_notification(partner_moves_success, True))
-            partner_moves_error.sending_data = False
+            partner_moves_error.filtered(lambda m: not m.sending_data.get('error_but_retry')).sending_data = False
 
         self.env['ir.cron']._commit_progress(len(to_process), remaining=self.search_count(domain))
 
