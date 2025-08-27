@@ -27,13 +27,25 @@ class LoyaltyCardUpdateBalance(models.TransientModel):
         issued = 0
         if difference > 0:
             issued = difference
+            used = abs(self.old_balance)
         else:
             used = abs(difference)
 
-        self.env['loyalty.history'].create({
+        redemption_records = []
+        loyalty_history = self.env['loyalty.history']
+        history_line = loyalty_history.create({
             'card_id': self.card_id.id,
             'description': self.description or _("Gift for customer"),
             'used': used,
             'issued': issued,
+            'available_issued_points': issued,
         })
+        if issued and self.card_id.points < 0:
+            history_line.compensate_negative_card_balance()
+        if used and self.old_balance > 0:
+            redemption_records.append({
+                'card_id': self.card_id.id,
+                'points_to_redeem': used,
+            })
+            loyalty_history.redeem_loyalty_points(redemption_records)
         self.card_id.points = self.new_balance
