@@ -56,6 +56,7 @@
             "point_of_sale/static/src/app/generic_components/order_widget/*",
             "point_of_sale/static/src/app/generic_components/orderline/*",
             "point_of_sale/static/src/app/generic_components/centered_icon/*",
+            "point_of_sale/static/src/app/generic_components/category_selector/*",
             "point_of_sale/static/src/css/pos_receipts.css",
             "point_of_sale/static/src/app/screens/receipt_screen/receipt/**/*",
             "pos_self_order/static/src/overrides/components/receipt_header/*",
