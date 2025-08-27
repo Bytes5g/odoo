@@ -116,7 +116,9 @@ class ButtonOptionPlugin extends Plugin {
                     paragraphEl.appendChild(editingElement);
                 }
             }
-            editingElement.classList.remove("s_custom_button");
+            if (!isDragAndDropPreview) {
+                editingElement.classList.remove("s_custom_button");
+            }
         }
     }
 }
