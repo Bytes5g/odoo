@@ -194,7 +194,7 @@
                     </t>
                 </div>
             </div>
-            <div class="o_wsale_product_sub justify-content-between gap-2">
+            <div name="o_wsale_product_sub" class="o_wsale_product_sub justify-content-between gap-2">
                 <!-- Price(s) -->
                 <t t-if="product_price" t-out="product_price"/>
                 <t t-else="">
