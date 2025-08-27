@@ -4330,12 +4330,12 @@ options.registry.Button = options.Class.extend({
                 } else if (siblingButtonEl.classList.contains("btn-lg")) {
                     this.$target[0].classList.add("btn-lg");
                 }
-            } else {
+            } else if (!previousSiblingEl && !nextSiblingEl) {
                 // To align with the editor's behavior, we need to enclose the
-                // button in a <p> tag if it's not dropped within a <p> tag. We only
-                // put the dropped button in a <p> if it's not next to another
-                // button, because some snippets have buttons that aren't inside a
-                // <p> (e.g. s_text_cover).
+                // button in a <p> tag if it's not dropped within a <p> tag. We 
+                // only put the dropped button in a <p> if it's not next to 
+                // another button (i.e. no siblings), because some snippets have
+                // buttons that aren't inside a <p> (e.g. s_text_cover).
                 // TODO: this definitely needs to be fixed at web_editor level.
                 // Nothing should prevent adding buttons outside of a paragraph.
                 const btnContainerEl = this.$target[0].closest("p");
