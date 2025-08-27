@@ -4,11 +4,12 @@
 <t t-name="website.FloatingBlocksOption">
     <BuilderRow label.translate="Cards">
         <BuilderButton
+            type="'success'"
             title.translate="Add a new Card"
             action="'addFloatingBlockCard'"
             preview="false"
             className="'o_we_bg_success'">
-            Add New
+            Add Card
         </BuilderButton>
     </BuilderRow>
     <hr/>
