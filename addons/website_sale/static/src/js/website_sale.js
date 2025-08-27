@@ -348,9 +348,8 @@ export const WebsiteSale = publicWidget.Widget.extend(VariantMixin, {
         const min = parseFloat(input.dataset.min || 0);
         const max = parseFloat(input.dataset.max || Infinity);
         const previousQty = parseFloat(input.value || 0, 10);
-        const quantity = (
-            ev.currentTarget.querySelector('i').classList.contains('oi-minus') ? -1 : 1
-        ) + previousQty;
+        const quantity =
+            (ev.currentTarget.classList.contains("css_quantity_minus") ? -1 : 1) + previousQty;
         const newQty = quantity > min ? (quantity < max ? quantity : max) : min;
 
         if (newQty !== previousQty) {
