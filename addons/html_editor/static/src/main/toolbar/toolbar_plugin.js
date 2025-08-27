@@ -142,7 +142,7 @@ const MIN_SIZE_FOR_COMPACT = 7;
 export class ToolbarPlugin extends Plugin {
     static id = "toolbar";
     static dependencies = ["overlay", "selection", "userCommand"];
-    static shared = ["getToolbarInfo"];
+    static shared = ["getToolbarInfo", "getIsToolbarExpanded"];
     resources = {
         selectionchange_handlers: this.handleSelectionChange.bind(this),
         selection_leave_handlers: () => this.closeToolbar(),
@@ -327,6 +327,10 @@ export class ToolbarPlugin extends Plugin {
         };
     }
 
+    getIsToolbarExpanded() {
+        return this.isToolbarExpanded;
+    }
+
     handleSelectionChange(selectionData) {
         if (this.onSelectionChangeActive) {
             this.updateToolbar(selectionData);
@@ -364,6 +368,7 @@ export class ToolbarPlugin extends Plugin {
         if (this.shouldBeVisible(selectionData, targetedNodes)) {
             // Do not reposition the toolbar if it's already open.
             if (!this.overlay.isOpen) {
+                this.isToolbarExpanded = true;
                 this.overlay.open({ props: this.toolbarProps });
             }
         } else if (this.overlay.isOpen && !this.shouldPreventClosing()) {
