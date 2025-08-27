@@ -42,6 +42,7 @@ class HrWorkEntry(models.Model):
     conflict = fields.Boolean('Conflicts', compute='_compute_conflict', store=True)  # Used to show conflicting work entries first
     department_id = fields.Many2one('hr.department', related='employee_id.department_id', store=True)
     country_id = fields.Many2one('res.country', related='employee_id.company_id.country_id')
+    amount_rate = fields.Float("Pay rate", default=lambda self: self.work_entry_type_id.amount_rate)
 
     # FROM 7s by query to 2ms (with 2.6 millions entries)
     _contract_date_start_stop_idx = models.Index("(version_id, date) WHERE state IN ('draft', 'validated')")

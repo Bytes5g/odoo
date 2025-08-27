@@ -34,20 +34,42 @@ class HrAttendanceOvertimeLine(models.Model):
     _rec_name = 'employee_id'
     _order = 'time_start'
 
+    def _get_default_status(self):
+        if self.employee_id.company_id.attendance_overtime_validation != 'by_manager':
+            return 'approved'
+        return 'to_approve'
+
+
     employee_id = fields.Many2one(
         'hr.employee', string="Employee",
         required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='employee_id.company_id')
 
     date = fields.Date(string='Day', index=True, required=True)
+    status = fields.Selection([
+            ('to_approve', "To Approve"),
+            ('approved', "Approved"),
+            ('refused', "Refused")
+        ], 
+        required=True,
+        default=_get_default_status,
+    )
     duration = fields.Float(string='Extra Hours', default=0.0, required=True)
-    duration_real = fields.Float(
-        string='Extra Hours (Real)', default=0.0,
-        help="Extra-hours including the threshold duration")
-    adjustment = fields.Boolean(default=False)
+    manual_duration = fields.Float(
+        string='Extra Hours (encoded)',
+        compute='_compute_manual_duration',
+        store=True, readonly=False,
+    )
+    # duration_real = fields.Float(
+    #     string='Extra Hours (Real)', default=0.0,
+    #     help="Extra-hours including the threshold duration")
+    # adjustment = fields.Boolean(default=False)
 
     time_start = fields.Datetime(string='Start', required=True)
     time_stop = fields.Datetime(string='Stop', required=True)
+    amount_rate = fields.Float("Overtime pay rate", required=True, default=1.0)
+
+    is_manager = fields.Boolean(compute="_compute_is_manager")
 
     # TODO overkill?
     rule_ids = fields.Many2many("hr.attendance.overtime.rule")
@@ -58,6 +80,37 @@ class HrAttendanceOvertimeLine(models.Model):
     def _compute_rules_display(self):
         for line in self:
             line.rules_display = '|'.join(line.rule_ids.mapped('name'))
+
+    @api.depends('duration')
+    def _compute_manual_duration(self):
+        for overtime in self:
+            overtime.manual_duration = overtime.duration
+
+    @api.depends('employee_id')
+    def _compute_overtime_status(self):
+        for overtime in self:
+            if not overtime.status:
+                overtime.status = 'to_approve' if overtime.employee_id.company_id.attendance_overtime_validation == 'by_manager' else 'approved'
+
+    @api.depends('employee_id')
+    def _compute_is_manager(self):
+        has_manager_right = self.env.user.has_group('hr_attendance.group_hr_attendance_manager')
+        has_officer_right = self.env.user.has_group('hr_attendance.group_hr_attendance_officer')
+        for overtime in self:
+            overtime.is_manager = (
+                has_manager_right or 
+                (
+                    has_officer_right 
+                    and overtime.employee_id.attendance_maneger_id == self.env.user
+                )
+            )
+
+
+    def action_approve(self):
+        self.write({'status': 'approved'})
+
+    def action_refuse(self):
+        self.write({'status': 'refused'})
 
     # in payroll: rate, work_entry_type
     # in time_off: convertible_to_time_off

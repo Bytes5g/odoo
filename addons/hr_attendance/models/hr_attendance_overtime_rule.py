@@ -63,6 +63,7 @@ class HrAttendanceOvertimeRule(models.Model):
     _description = "Overtime Rule"
 
     name = fields.Char(required=True)
+    description = fields.Html()
     base_off = fields.Selection([
             ('quantity', "Quantity"),
             ('timing', "Timing"),
@@ -89,15 +90,25 @@ class HrAttendanceOvertimeRule(models.Model):
         string="Schedule",
         domain=[('flexible_hours', '=', False)],
     )
+    calendar_attendance_ids = fields.One2many(related='resource_calendar_id.attendance_ids')
 
     quantity_period = fields.Selection([
-            ('day', 'Daily'),
-            ('week', 'Weekly')
+            ('day', 'Day'),
+            ('week', 'Week')
         ],
         default='day',
     )
     company_id = fields.Many2one('res.company', "Company", default=lambda self: self.env.company)
+    sequence = fields.Integer(default=10)
+
     ruleset_id = fields.Many2one('hr.attendance.overtime.ruleset')
+
+    paid = fields.Boolean("Pay Extra Hours", default=True)
+    amount_rate = fields.Float("Salary Rate", default=1.0)
+
+    # TODO replace with widget?
+    quantity_display = fields.Char("Quantity", compute='_compute_quantity_display')
+    timing_display = fields.Char("Timing", compute='_compute_timing_display')
 
     # timing_start, timing_stop are hours
     # TODO could be SQL
@@ -270,7 +281,7 @@ class HrAttendanceOvertimeRule(models.Model):
 
     @api.model
     def _get_periods(self):
-        return ['day', 'week']
+        return [name for (name, _) in self._fields['quantity_period'].selection]
 
     @api.model
     def _get_period_keys(self, date):
@@ -401,10 +412,49 @@ class HrAttendanceOvertimeRule(models.Model):
                 'employee_id': employee.id,
                 'date': start.astimezone(timezone(employee.tz)).date(),
                 'rule_ids': rules.ids,
-                **rules._extra_overtime_vals(),  # pay_rate, give_as_time_off
+                **rules._extra_overtime_vals(),
             } 
             for start, stop, rules in self._get_overtime_intervals(attendances, version_map)
         ]
 
     def _extra_overtime_vals(self):
-        return {}
+        paid_rules = self.filtered('paid')
+        if not paid_rules:
+            return {'amount_rate': 0.0}
+
+        max_rate_rule = max(paid_rules, key=lambda r: (r.amount_rate, r.sequence))
+        if self.company_id.combine_overtime_rates == 'max':
+            combined_rate = max_rate_rule.amount_rate
+        if self.company_id.combine_overtime_rates == 'sum':
+            combined_rate = sum((r.amount_rate-1. for r in paid_rules), start=1.)
+
+        return {
+            'amount_rate': combined_rate,
+        }
+
+    def _compute_quantity_display(self):
+        self.quantity_display = ""
+        for rule in self.filtered(lambda r: r.base_off == 'quantity'):
+            if rule.expected_hours_from_contract:
+                rule.quantity_display = self.env._("From Employee")
+                continue
+            rule.quantity_display = self.env._(
+                "%(nb_hours)d h/%(period)s",
+                nb_hours=rule.expected_hours,
+                period={
+                    'day': self.env._('day'),
+                    'week': self.env._('week'),
+                }[rule.quantity_period],
+            )
+
+    def _compute_timing_display(self):
+        self.timing_display = ""
+        timing_types = dict(self._fields['timing_type'].selection)
+        for rule in self.filtered(lambda r: r.base_off == 'timing'):
+            if rule.timing_type == 'schedule':
+                rule.timing_display = self.env._(
+                     "Outside Schedule: %(schedule_name)s", 
+                     schedule_name=rule.resource_calendar_id.name,
+                )
+                continue
+            rule.timing_display = timing_types[rule.timing_type]

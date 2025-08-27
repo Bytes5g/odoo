@@ -51,7 +51,7 @@ class HrAttendance(models.Model):
     overtime_status = fields.Selection(selection=[('to_approve', "To Approve"),
                                                   ('approved', "Approved"),
                                                   ('refused', "Refused")], compute="_compute_overtime_status", store=True, tracking=True, readonly=False)
-    validated_overtime_hours = fields.Float(string="Extra Hours", compute='_compute_validated_overtime_hours', store=True, readonly=False, tracking=True)
+    validated_overtime_hours = fields.Float(string="Extra Hours", compute='_compute_validated_overtime_hours', tracking=True)
     no_validated_overtime_hours = fields.Boolean(compute='_compute_no_validated_overtime_hours')
     in_latitude = fields.Float(string="Latitude", digits=(10, 7), readonly=True, aggregator=None)
     in_longitude = fields.Float(string="Longitude", digits=(10, 7), readonly=True, aggregator=None)
@@ -113,7 +113,6 @@ class HrAttendance(models.Model):
             groupby=['employee_id', 'date:day'],
             aggregates=['duration:sum']
         )
-        # breakpoint()
         for employee_id, date, overtime_reserve in overtime_durations:
             # Distribute overtime to attendances
             attendances = attendances_by_employee_and_date[employee_id, date]
@@ -126,17 +125,29 @@ class HrAttendance(models.Model):
 
     @api.depends('employee_id', 'overtime_status', 'overtime_hours')
     def _compute_validated_overtime_hours(self):
-        no_validation = self.filtered(lambda a: a.employee_id.company_id.attendance_overtime_validation == 'no_validation')
-        with_validation = self - no_validation
+        domain = self._get_overtimes_to_update_domain()
+        all_attendances = self.env['hr.attendance'].search(domain)
+        all_attendances.write({'validated_overtime_hours': 0.0})  # reset
+        attendances_by_employee_and_date = {
+            (a.employee_id, a.date): a for a in all_attendances
+        }
 
-        for attendance in with_validation:
-            if attendance.overtime_status == 'to_approve':
-                attendance.validated_overtime_hours = attendance.overtime_hours
-            elif attendance.overtime_status == 'refused':
-                attendance.validated_overtime_hours = 0
+        domain = Domain.OR([domain, [('status', '=', 'approved')]])
+        overtime_durations = self.env['hr.attendance.overtime.line']._read_group(
+            domain,
+            groupby=['employee_id', 'date:day'],
+            aggregates=['manual_duration:sum']
+        )
 
-        for attendance in no_validation:
-            attendance.validated_overtime_hours = attendance.overtime_hours
+        for employee_id, date, overtime_reserve in overtime_durations:
+            # Distribute overtime to attendances
+            attendances = attendances_by_employee_and_date[employee_id, date]
+            for att in attendances:
+                if overtime_reserve == 0:
+                    break
+                ot_hours = min(overtime_reserve, att.worked_hours)
+                overtime_reserve -= ot_hours
+                att.validated_overtime_hours = ot_hours
 
     @api.depends('validated_overtime_hours')
     def _compute_no_validated_overtime_hours(self):
@@ -554,15 +565,32 @@ class HrAttendance(models.Model):
             )
             return resources | self.env['hr.employee'].search(employee_name_domain & employee_domain)
 
+    def _linked_overtimes(self):
+        return self.env['hr.attendance.overtime.line'].search([
+            ('date', 'in', self.mapped('date')),
+            ('employee_id', 'in', self.employee_id.ids),
+        ])
+
     def action_approve_overtime(self):
-        self.write({
-            'overtime_status': 'approved'
-        })
+        self._linked_overtimes().action_approve()
 
     def action_refuse_overtime(self):
-        self.write({
-            'overtime_status': 'refused'
-        })
+        self._linked_overtimes().action_refuse()
+
+    def action_list_overtimes(self):
+        self.ensure_one()
+        assert self.date
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Overtime details"),
+            "res_model": "hr.attendance.overtime.line",
+            "view_mode": 'list',
+            "context": {
+                "create": 0,
+                "editable": 'top',
+            },
+            "domain": [('id', 'in', self._linked_overtimes().ids)]
+        }
 
     def _cron_auto_check_out(self):
         def check_in_tz(attendance):

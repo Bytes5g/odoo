@@ -71,6 +71,12 @@
                         <setting title="Extra Hours Validation" string="Extra Hours Validation" company_dependent="1" help="Can be converted as Time Off (cfr Time Off configuration).">
                             <field name="attendance_overtime_validation" widget="radio"/>
                         </setting>
+                        <setting title="Extra Hours Rate" string="Extra Hours Rate" company_dependent="1" help="Choose how the overtime rate is comptued">
+                            <div class="text-muted">
+                                How the rates from the different rules that apply are combined
+                            </div>
+                            <field name="combine_overtime_rates"/>
+                        </setting>
                     </block>
                 </app>
             </xpath>

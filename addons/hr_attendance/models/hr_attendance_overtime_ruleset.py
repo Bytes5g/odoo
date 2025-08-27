@@ -45,3 +45,9 @@ class HrAttendanceOvertimeRuleset(models.Model):
     name = fields.Char()
     rule_ids = fields.One2many('hr.attendance.overtime.rule', 'ruleset_id')
     version_ids = fields.One2many('hr.version', 'ruleset_id')
+    country_id = fields.Many2one(
+        'res.country',
+        default=lambda self: self.env.company.country_id,
+        #groups='base.group_multi_company',
+    )
+    description = fields.Html()

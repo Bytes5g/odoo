@@ -8,11 +8,24 @@ class HrAttendanceOvertimeRule(models.Model):
     _name = 'hr.attendance.overtime.rule'
     _inherit = 'hr.attendance.overtime.rule'
 
-    compensable_as_leave = fields.Boolean("Give back as extra hours", default=False)
+    compensable_as_leave = fields.Boolean("Give back as time off", default=False)
 
     def _extra_overtime_vals(self):
         if not self:
-            return {'compensable_as_leave': False}
-        return {
-            'compensable_as_leave': any(self.mapped('compensable_as_leave'))
-        }
+            return {
+                **super()._extra_overtime_vals(),
+                'compensable_as_leave': False,
+            }
+        
+        res = super()._extra_overtime_vals()
+        res['compensable_as_leave']: any(self.mapped('compensable_as_leave'))
+        if self.company_id.combine_overtime_rates == 'sum':
+            combined_rate = 1.0
+            combined_rate += sum(r.amount_rate-1.0 for r in self.filtered(
+                lambda r: r.paid and not r.compensable_as_leave
+            ))
+            combined_rate += sum(r.amount_rate for r in self.filtered(
+                lambda r: r.paid and r.compensable_as_leave
+            ))
+            res['amount_rate'] = combined_rate
+        return res

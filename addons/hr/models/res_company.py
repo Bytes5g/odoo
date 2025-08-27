@@ -15,3 +15,10 @@ class ResCompany(models.Model):
     hr_presence_control_attendance = fields.Boolean(string="Based on attendances")
     contract_expiration_notice_period = fields.Integer("Contract Expiry Notice Period", default=7)
     work_permit_expiration_notice_period = fields.Integer("Work Permit Expiry Notice Period", default=60)
+    combine_overtime_rates = fields.Selection([
+            ('max', "Max"),
+            ('sum', "Sum"),
+        ],
+        required=True,
+        default='max',
+    )
