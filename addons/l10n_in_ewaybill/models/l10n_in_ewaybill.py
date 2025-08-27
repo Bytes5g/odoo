@@ -147,6 +147,10 @@ class L10nInEwaybill(models.Model):
         depends=['attachment_file'],
     )
     attachment_file = fields.Binary(copy=False, attachment=True)
+    l10n_in_ewaybill_request_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_ewaybill_response_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_ewaybill_request_cancellation_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_ewaybill_response_cancellation_attachment_id = fields.Many2one('ir.attachment')
 
     # ------------Generic compute methods to be overriden in l10n_in_ewaybill_stock module---------------
 
@@ -271,12 +275,21 @@ class L10nInEwaybill(models.Model):
         for ewaybill in self.filtered(lambda ewb: ewb.state == 'pending' and ewb.mode == "4"):
             ewaybill.vehicle_type = 'O'
 
-    def action_export_content_json(self):
+    def action_export_l10n_in_ewaybill_content_json(self):
         self.ensure_one()
-        return {
-            'type': 'ir.actions.act_url',
-            'url': '/web/content/l10n.in.ewaybill/%s/content' % self.id
-        }
+        if self.state == 'sent':
+            if self.error_message:
+                target_attachment = self.l10n_in_ewaybill_request_attachment_id
+            else:
+                 target_attachment = self.l10n_in_ewaybill_response_attachment_id
+        if self.state == 'cancelled':
+            if self.error_message:
+                target_attachment = self.l10n_in_ewaybill_request_cancellation_attachment_id
+            else:
+                target_attachment = self.l10n_in_ewaybill_response_cancellation_attachment_id
+        if not target_attachment:
+            raise UserError(_("JSON Attachment not found for this invoice."))
+        return target_attachment.action_download_l10n_in_government_document_json(target_attachment.id)
 
     def action_generate_ewaybill(self):
         for ewaybill in self:
@@ -461,19 +474,32 @@ class L10nInEwaybill(models.Model):
         self._write_error(error_message, blocking_level)
 
     def _create_and_post_response_attachment(self, ewb_name, response, is_cancel=False):
-        if not is_cancel:
-            name = f'ewaybill_{ewb_name}.json'
+        json_dump = json.dumps(response.get('data', {}))
+        name = f'ewaybill_{ewb_name}{"_cancel" if is_cancel else ""}.json'
+        if is_cancel and self.l10n_in_ewaybill_response_cancellation_attachment_id:
+            self.l10n_in_ewaybill_response_cancellation_attachment_id.write({
+                'datas': base64.b64encode(json_dump.encode()),
+            })
+            attachment = self.l10n_in_ewaybill_response_cancellation_attachment_id
+        elif not is_cancel and self.l10n_in_ewaybill_response_attachment_id:
+            self.l10n_in_ewaybill_response_attachment_id.write({
+                'datas': base64.b64encode(json_dump.encode()),
+            })
+            attachment = self.l10n_in_ewaybill_response_attachment_id
         else:
-            name = f'ewaybill_{ewb_name}_cancel.json'
-        attachment = self.env['ir.attachment'].create({
+            attachment = self.env['ir.attachment'].create({
             'name': name,
             'mimetype': 'application/json',
             'raw': json.dumps(response),
             'res_model': self._name,
             'res_id': self.id,
-            'res_field': 'attachment_file',
-            'company_id': self.company_id.id
-        })
+            'company_id': self.company_id.id,
+            'is_l10n_in_government_document': True,
+            })
+            if is_cancel:
+                self.l10n_in_ewaybill_response_cancellation_attachment_id = attachment.id
+            else:
+                self.l10n_in_ewaybill_response_attachment_id = attachment.id
         self.message_post(
             author_id=self.env.ref('base.partner_root').id,
             attachment_ids=attachment.ids
@@ -485,6 +511,19 @@ class L10nInEwaybill(models.Model):
             'cancelRsnCode': int(self.cancel_reason),
             'cancelRmrk': self.cancel_remarks,
         }
+        if self.l10n_in_ewaybill_request_cancellation_attachment_id:
+            self.l10n_in_ewaybill_request_cancellation_attachment_id.write({
+                'datas': base64.b64encode(json.dumps(cancel_json).encode())
+            })
+        else:
+            request_cancellation_attachment = self.env['ir.attachment']._l10n_in_generate_json_attachment(
+                name=f"{self.document_number}_cancel_request",
+                data=cancel_json,
+                model=self._name,
+                record_id=self.id,
+                company_id=self.company_id.id,
+            )
+            self.l10n_in_ewaybill_request_cancellation_attachment_id = request_cancellation_attachment.id
         ewb_api = EWayBillApi(self.company_id)
         self._lock_ewaybill()
         try:
@@ -503,10 +542,24 @@ class L10nInEwaybill(models.Model):
 
     def _generate_ewaybill(self):
         self.ensure_one()
+        generate_json = self._ewaybill_generate_direct_json()
+        if self.l10n_in_ewaybill_request_attachment_id:
+            self.l10n_in_ewaybill_request_attachment_id.write({
+                'datas': base64.b64encode(json.dumps(generate_json).encode())
+            })
+        else:
+            request_attachment = self.env['ir.attachment']._l10n_in_generate_json_attachment(
+                name=f"{self.document_number}_sent_request",
+                data=generate_json,
+                model=self._name,
+                record_id=self.id,
+                company_id=self.company_id.id,
+            )
+            self.l10n_in_ewaybill_request_attachment_id = request_attachment.id
         ewb_api = EWayBillApi(self.company_id)
         self._lock_ewaybill()
         try:
-            response = ewb_api._ewaybill_generate(self._ewaybill_generate_direct_json())
+            response = ewb_api._ewaybill_generate(generate_json)
         except EWayBillError as error:
             self._handle_error(error)
             return False

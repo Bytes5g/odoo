@@ -50,6 +50,10 @@ class AccountMove(models.Model):
         attachment=True,
         copy=False
     )
+    l10n_in_edi_request_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_edi_response_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_edi_request_cancellation_attachment_id = fields.Many2one('ir.attachment')
+    l10n_in_edi_response_cancellation_attachment_id = fields.Many2one('ir.attachment')
     l10n_in_edi_cancel_reason = fields.Selection(
         selection=list(EDI_CANCEL_REASON.items()),
         string="E-Invoice(IN) Cancel Reason",
@@ -77,14 +81,6 @@ class AccountMove(models.Model):
                     json.dumps(move._l10n_in_edi_generate_invoice_json()).encode()
                 )
             )
-
-    #  Action Methods
-    def action_export_l10n_in_edi_content_json(self):
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_url',
-            'url': f'/web/content/account.move/{self.id}/l10n_in_edi_content'
-        }
 
     def button_request_cancel(self):
         if self._l10n_in_edi_need_cancel_request():
@@ -203,6 +199,20 @@ class AccountMove(models.Model):
                 return partner_validation
         self._l10n_in_lock_invoice()
         generate_json = self._l10n_in_edi_generate_invoice_json()
+        # Storing request data as JSON attachment
+        if self.l10n_in_edi_request_attachment_id:
+            self.l10n_in_edi_request_attachment_id.write({
+                'datas': base64.b64encode(json.dumps(generate_json).encode())
+            })
+        else:
+            request_attachment = self.env['ir.attachment']._l10n_in_generate_json_attachment(
+                name=f"{self.name.replace('/', '_')}_sent_request.json",
+                data=generate_json,
+                model=self._name,
+                record_id=self.id,
+                company_id=self.company_id.id
+            )
+            self.l10n_in_edi_request_attachment_id = request_attachment.id
         response = self._l10n_in_edi_connect_to_server(
             url_end_point='generate',
             json_payload=generate_json
@@ -285,15 +295,21 @@ class AccountMove(models.Model):
         data = response.get("data", {})
         json_dump = json.dumps(data)
         json_name = "%s_einvoice.json" % (self.name.replace("/", "_"))
-        attachment = self.env["ir.attachment"].create({
-            'name': json_name,
-            'raw': json_dump.encode(),
-            'res_model': self._name,
-            'res_field': 'l10n_in_edi_attachment_file',
-            'res_id': self.id,
-            'mimetype': 'application/json',
-            'company_id': self.company_id.id,
-        })
+        if self.l10n_in_edi_response_attachment_id:
+            self.l10n_in_edi_response_attachment_id.write({
+                'datas': base64.b64encode(json_dump.encode()),
+            })
+        else:
+            response_attachment = self.env["ir.attachment"].create({
+                'name': json_name,
+                'raw': json_dump.encode(),
+                'res_model': self._name,
+                'res_id': self.id,
+                'mimetype': 'application/json',
+                'company_id': self.company_id.id,
+                'is_l10n_in_government_document': True,
+            })
+            self.l10n_in_edi_response_attachment_id = response_attachment.id
         self.l10n_in_edi_status = 'sent'
         message = []
         for partner in partners:
@@ -317,6 +333,20 @@ class AccountMove(models.Model):
             "CnlRsn": self.l10n_in_edi_cancel_reason,
             "CnlRem": self.l10n_in_edi_cancel_remarks,
         }
+        if self.l10n_in_edi_request_cancellation_attachment_id:
+            self.l10n_in_edi_request_cancellation_attachment_id.write({
+                'datas': base64.b64encode(json.dumps(cancel_json).encode())
+            })
+        # Storing cancel request data in JSON attachment
+        else:
+            request_cancellation_attachment = self.env['ir.attachment']._l10n_in_generate_json_attachment(
+                name=f"{self.name.replace('/', '_')}_cancel_request.json",
+                data=cancel_json,
+                model=self._name,
+                record_id=self.id,
+                company_id=self.company_id.id,
+            )
+            self.l10n_in_edi_request_cancellation_attachment_id = request_cancellation_attachment.id
         response = self._l10n_in_edi_connect_to_server(url_end_point='cancel', json_payload=cancel_json)
         # Creating a lambda function so it fetches the odoobot id only when needed
         _get_odoobot_id = (
@@ -353,14 +383,21 @@ class AccountMove(models.Model):
             json_dump = json.dumps(response.get('data', {}))
             json_name = "%s_cancel_einvoice.json" % (self.name.replace("/", "_"))
             if json_dump:
-                attachment = self.env['ir.attachment'].create({
-                    'name': json_name,
-                    'raw': json_dump.encode(),
-                    'res_model': self._name,
-                    'res_field': 'l10n_in_edi_attachment_file',
-                    'res_id': self.id,
-                    'mimetype': 'application/json',
-                })
+                if self.l10n_in_edi_response_cancellation_attachment_id:
+                    self.l10n_in_edi_response_cancellation_attachment_id.write({
+                    'datas': base64.b64encode(json_dump.encode()),
+                    })
+                else:
+                    cancellation_attachment = self.env['ir.attachment'].create({
+                        'name': json_name,
+                        'raw': json_dump.encode(),
+                        'res_model': self._name,
+                        'res_field': 'l10n_in_edi_attachment_file',
+                        'res_id': self.id,
+                        'mimetype': 'application/json',
+                        'is_l10n_in_government_document': True,
+                    })
+                    self.l10n_in_edi_response_cancellation_attachment_id = cancellation_attachment.id
             self.message_post(author_id=_get_odoobot_id(self), body=_(
                 "E-Invoice has been cancelled successfully. "
                 "Cancellation Reason: %(reason)s and Cancellation Remark: %(remark)s",
@@ -746,3 +783,19 @@ class AccountMove(models.Model):
             else:
                 return authenticate_response
         return response
+
+    def action_export_l10n_in_edi_content_json(self):
+        self.ensure_one()
+        if self.l10n_in_edi_status == 'sent':
+            if self.l10n_in_edi_error:
+                target_attachment = self.l10n_in_edi_request_attachment_id
+            else:
+                 target_attachment = self.l10n_in_edi_response_attachment_id
+        if self.l10n_in_edi_status == 'cancelled':
+            if self.l10n_in_edi_error:
+                target_attachment = self.l10n_in_edi_request_cancellation_attachment_id
+            else:
+                target_attachment = self.l10n_in_edi_response_cancellation_attachment_id
+        if not target_attachment:
+            raise UserError(_("JSON Attachment not found for this invoice."))
+        return target_attachment.action_download_l10n_in_government_document_json(target_attachment.id)
