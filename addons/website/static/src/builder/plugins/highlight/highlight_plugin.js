@@ -292,6 +292,7 @@ class HighlightToolbarButton extends Component {
             ...this.props.highlightConfiguratorProps,
         });
         this.configuratorPopover = usePopover(StackingComponent, {
+            env: this.env,
             onClose: () => {
                 while (this.componentStack.stack.length > 1) {
                     this.componentStack.pop();

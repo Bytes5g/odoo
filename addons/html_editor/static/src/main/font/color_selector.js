@@ -64,6 +64,7 @@ export class ColorSelector extends Component {
                 themeColorPrefix: this.props.themeColorPrefix,
             },
             {
+                env: this.env,
                 onClose: () => {
                     this.props.applyColorResetPreview();
                     this.props.onClose();

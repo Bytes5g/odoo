@@ -175,6 +175,7 @@ export class LinkPopover extends Component {
                         },
                     },
                     {
+                        env: this.env,
                         onClose: this.onChange.bind(this),
                     }
                 );
