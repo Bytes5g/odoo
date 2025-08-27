@@ -209,20 +209,22 @@ export class LinkPopover extends Component {
             this.loadAsyncLinkPreview();
         }
         const onPointerDown = (ev) => {
-            if (!this.state.url) {
-                this.props.onDiscard();
-            } else if (
+            if (
                 this.editingWrapper?.el &&
                 !this.state.isImage &&
-                !this.editingWrapper.el.contains(ev.target)
+                !this.editingWrapper.el.contains(ev.target) &&
+                !ev.target.closest(".o_font_color_selector")
             ) {
+                if (!this.state.url) {
+                    this.state.url = "#";
+                }
                 this.onClickApply();
             }
         };
-        useExternalListener(this.props.document, "pointerdown", onPointerDown);
+        useExternalListener(this.props.document, "pointerdown", onPointerDown, { capture: true });
         if (this.props.document !== document) {
             // Listen to pointerdown outside the iframe
-            useExternalListener(document, "pointerdown", onPointerDown);
+            useExternalListener(document, "pointerdown", onPointerDown, { capture: true });
         }
     }
 
