@@ -17,6 +17,11 @@ class MrpProduction(models.Model):
         for production in self:
             production.sale_order_count = len(production.procurement_group_id.mrp_production_ids.move_dest_ids.group_id.sale_id)
 
+    def _compute_analytic_distribution(self):
+        for record in self:
+            sol_analytic_distribution = record.move_dest_ids.sale_line_id.analytic_distribution
+            super(MrpProduction, record.with_context(sol_analytic_distribution=sol_analytic_distribution))._compute_analytic_distribution()
+
     def action_view_sale_orders(self):
         self.ensure_one()
         sale_order_ids = self.procurement_group_id.mrp_production_ids.move_dest_ids.group_id.sale_id.ids
