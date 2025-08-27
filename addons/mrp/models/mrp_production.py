@@ -544,7 +544,7 @@ class MrpProduction(models.Model):
         produce and all work orders has been finished.
         """
         for production in self:
-            if not production.state or production.state == 'draft' or not production.product_uom_id or not (production.id or production._origin.id):
+            if not production.state or (production.state == 'draft' and not self.env.context.get('skip_compute_move_raw_ids')) or not production.product_uom_id or not (production.id or production._origin.id):
                 production.state = 'draft'
             elif production.state == 'cancel' or (production.move_finished_ids and all(move.state == 'cancel' for move in production.move_finished_ids)):
                 production.state = 'cancel'
@@ -748,7 +748,7 @@ class MrpProduction(models.Model):
     @api.depends('company_id', 'bom_id', 'product_id', 'product_qty', 'product_uom_id', 'location_src_id', 'never_product_template_attribute_value_ids')
     def _compute_move_raw_ids(self):
         for production in self:
-            if production.state != 'draft' or self.env.context.get('skip_compute_move_raw_ids'):
+            if self.env.context.get('skip_compute_move_raw_ids') or production.state != 'draft':
                 continue
             list_move_raw = [Command.link(move.id) for move in production.move_raw_ids.filtered(lambda m: not m.bom_line_id)]
             if not production.bom_id and not production._origin.product_id:
@@ -1269,10 +1269,7 @@ class MrpProduction(models.Model):
             # allow changing a non-zero value to a 0 to not block mass produce feature
             if qty_producing_uom != 1 and not (qty_producing_uom == 0 and self._origin.qty_producing != self.qty_producing):
                 self.qty_producing = self.product_id.uom_id._compute_quantity(1, self.product_uom_id, rounding_method='HALF-UP')
-        # self._update_moves_qty_done(pick_manual_consumption_moves)
 
-    # def _update_moves_qty_done(self, pick_manual_consumption_moves=True):
-        """ Updates the quantity done of the raw and finished moves based on the workorders. """
         # waiting for a preproduction move before assignement
         is_waiting = self.warehouse_id.manufacture_steps != 'mrp_one_step' and self.picking_ids.filtered(lambda p: p.picking_type_id == self.warehouse_id.pbm_type_id and p.state not in ('done', 'cancel'))
 
