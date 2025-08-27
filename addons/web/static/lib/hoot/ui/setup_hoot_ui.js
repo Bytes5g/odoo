@@ -4,7 +4,12 @@ import { mount, reactive } from "@odoo/owl";
 import { waitForDocument } from "../hoot_utils";
 import { getRunner } from "../main_runner";
 import { patchWindow } from "../mock/window";
-import { generateStyleSheets, setColorRoot } from "./hoot_colors";
+import {
+    generateStyleSheets,
+    getColorScheme,
+    onColorSchemeChange,
+    setColorRoot,
+} from "./hoot_colors";
 import { HootMain } from "./hoot_main";
 
 /**
@@ -46,6 +51,10 @@ function createStyleElement(content) {
     const style = document.createElement("style");
     style.innerText = content;
     return style;
+}
+
+function getHighlightSheetHref() {
+    return `/web/static/lib/highlight/styles/atom-one-${getColorScheme()}.css`;
 }
 
 function loadAsset(tagName, attributes) {
@@ -156,9 +165,15 @@ export async function setupHootUI() {
             colorStyleContent += `${selector}{${content}}`;
         }
 
+        const highlightLink = createLinkElement(getHighlightSheetHref());
+        onColorSchemeChange(() => {
+            highlightLink.href = getHighlightSheetHref();
+        });
+
         container.shadowRoot.append(
             createStyleElement(colorStyleContent),
             createLinkElement("/web/static/src/libs/fontawesome/css/font-awesome.css"),
+            highlightLink,
             // Hoot-specific style is loaded last to take priority over other stylesheets
             createLinkElement("/web/static/lib/hoot/ui/hoot_style.css")
         );

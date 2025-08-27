@@ -1,10 +1,16 @@
 /** @odoo-module */
 
-import { describe, expect, test } from "@odoo/hoot";
+import { after, describe, expect, test } from "@odoo/hoot";
 import { parseUrl } from "../local_helpers";
 
 import { Suite } from "../../core/suite";
 import { Test } from "../../core/test";
+
+function disableHljs() {
+    const hljs = window.hljs;
+    window.hljs = { highlight: (s) => ({ value: s }) };
+    after(() => (window.hljs = hljs));
+}
 
 describe(parseUrl(import.meta.url), () => {
     test("should have a hashed id", () => {
@@ -24,6 +30,8 @@ describe(parseUrl(import.meta.url), () => {
     });
 
     test("run is async and lazily formatted", () => {
+        disableHljs();
+
         const testName = "some test";
         const t = new Test(null, testName, {});
         const runFn = () => {
@@ -41,7 +49,7 @@ describe(parseUrl(import.meta.url), () => {
         expect(t.runFnString).toBe(runFn.toString());
         expect(t.formatted).toBe(false);
 
-        expect(t.code).toBe(
+        expect(String(t.code)).toBe(
             `
 test("${testName}", () => {
     // Synchronous
