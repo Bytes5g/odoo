@@ -168,7 +168,31 @@ class AccountMoveSend(models.AbstractModel):
     def _postprocess_invoice_ubl_xml(self, invoice, invoice_data):
         # Adding the PDF to the XML
         tree = etree.fromstring(invoice_data['ubl_cii_xml_attachment_values']['raw'])
-        anchor_elements = tree.xpath("//*[local-name()='AccountingSupplierParty']")
+        """
+            According to UBL 2.1 standard, the AdditionalDocumentReference element should be
+            placed above ProjectReference which isn't usually in xml files.
+            So usually it's set above AccountingSupplierParty. Here, we try to find a suitable anchor point among
+            the available element to insert our PDF attachment. If none of these are found, we
+            skip adding the attachment to avoid breaking the XML structure.
+            Inside CreditNote, the ProjectReference element is not used in xml.
+            So we look for OriginatorDocumentReference instead.
+            Reference:
+            https://docs.oasis-open.org/ubl/os-UBL-2.1/xsd/maindoc/UBL-Invoice-2.1.xsd
+        """
+        anchor_xpaths = [
+            "//*[local-name()='ProjectReference']",
+            "//*[local-name()='Signature']",
+            "//*[local-name()='AccountingSupplierParty']",
+        ]
+        if invoice.move_type == 'out_refund':
+            anchor_xpaths[0] = "//*[local-name()='OriginatorDocumentReference']"
+        anchor_elements = None
+        for xpath_expr in anchor_xpaths:
+            nodes = tree.xpath(xpath_expr)
+            if nodes:
+                anchor_elements = nodes
+                break
+
         if not anchor_elements:
             return
 
