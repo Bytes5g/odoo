@@ -7,5 +7,8 @@ class ProjectTaskRecurrence(models.Model):
     _inherit = 'project.task.recurrence'
 
     @api.model
-    def _get_recurring_fields_to_copy(self):
-        return super()._get_recurring_fields_to_copy() + ['sale_line_id']
+    def _get_recurring_fields_to_copy(self, model):
+        fields = super()._get_recurring_fields_to_copy(model)
+        if model != 'project.task.template':
+            fields += ['sale_line_id']
+        return fields

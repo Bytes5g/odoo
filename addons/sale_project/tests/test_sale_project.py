@@ -44,10 +44,9 @@ class TestSaleProject(TestSaleProjectCommon):
             'sequence': 1,
             'project_ids': [(4, cls.project_template.id)]
         })
-        cls.task_template = cls.env['project.task'].create({
+        cls.task_template = cls.env['project.task.template'].create({
             'name': 'test task template',
             'project_id': cls.project_template.id,
-            'is_template': True,
         })
 
         # Create service products
