@@ -510,7 +510,7 @@ class DiscussChannel(models.Model):
                 body=Markup('<div class="o_mail_notification o_hide_author">%s</div>')
                 % self._get_visitor_leave_message(**kwargs),
                 message_type='notification',
-                subtype_xmlid='mail.mt_comment'
+                subtype_xmlid='mail.mt_comment',
             )
 
     # Rating Mixin
@@ -892,3 +892,6 @@ class DiscussChannel(models.Model):
                     "operatorFound": True,
                 },
             ).bus_send()
+
+    def _process_extra_channel_params(self, extra_channel_params):
+        return {}
