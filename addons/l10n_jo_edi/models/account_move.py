@@ -252,6 +252,13 @@ class AccountMove(models.Model):
             elif self.company_id.l10n_jo_edi_taxpayer_type == 'special' and len(line.tax_ids) != 2:
                 error_msgs.append(_("One special and one general tax per invoice line is expected for taxpayers registered in the special tax"))
 
+        if not self.company_id.country_id:
+            error_msgs.append(_("Please define the following for %s: Country", self.company_id.name))
+        if not self.company_id.vat:
+            error_msgs.append(_("Please define the following for %s: TIN", self.company_id.name))
+        if self.company_id.country_code != 'JO':
+            error_msgs.append(_("%s's Country must be Jordan", self.company_id.name))
+
         return "\n".join(error_msgs)
 
     def _l10n_jo_edi_state_sent_options(self):
