@@ -511,12 +511,7 @@ class DiscussChannel(models.Model):
                 % self._get_visitor_leave_message(**kwargs),
                 message_type='notification',
                 subtype_xmlid='mail.mt_comment',
-                silent=self._silent_message_on_close_livechat(),
             )
-
-    def _silent_message_on_close_livechat(self):
-        # No need to notify the operator with the `visitor has left channel` message if the operator isn't a human.
-        return bool(self.chatbot_current_step_id)
 
     # Rating Mixin
 
@@ -898,5 +893,5 @@ class DiscussChannel(models.Model):
                 },
             ).bus_send()
 
-    def _white_list_extra_channel_info(self, extra_channel_info):
+    def _process_extra_channel_params(self, extra_channel_params):
         return {}

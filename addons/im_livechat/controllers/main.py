@@ -77,11 +77,8 @@ class LivechatController(http.Controller):
 
     @http.route('/im_livechat/get_session', methods=["POST"], type="jsonrpc", auth='public')
     @add_guest_to_context
-    def get_session(self, channel_id, previous_operator_id=None, chatbot_script_id=None, extra_operator_lookup_params=None, extra_channel_info=None, persisted=True):
-        if extra_operator_lookup_params is None:
-            extra_operator_lookup_params = {}
-        if extra_channel_info is None:
-            extra_channel_info = {}
+    def get_session(self, channel_id, previous_operator_id=None, chatbot_script_id=None, persisted=True, **kwargs):
+        extra_params = kwargs.get('extra_params', {})
         channel = request.env["discuss.channel"]
         country = request.env["res.country"]
         guest = request.env["mail.guest"]
@@ -105,14 +102,14 @@ class LivechatController(http.Controller):
             chatbot_script_id=chatbot_script_id,
             country_id=country.id,
             lang=request.cookies.get("frontend_lang"),
-            **extra_operator_lookup_params
+            **extra_params
         )
         if not operator_info['operator_partner']:
             return False
 
         chatbot_script = operator_info['chatbot_script']
         is_chatbot_script = operator_info['operator_model'] == 'chatbot.script'
-        whitelisted_extra_channel_info = self.env['discuss.channel']._white_list_extra_channel_info(extra_channel_info)
+        processed_extra_channel_params = self.env['discuss.channel']._process_extra_channel_params(extra_params)
 
         if not persisted:
             channel_id = -1  # only one temporary thread at a time, id does not matter.
@@ -135,7 +132,7 @@ class LivechatController(http.Controller):
                 "scrollUnread": False,
                 "channel_type": "livechat",
                 "chatbot": chatbot_data,
-                ** whitelisted_extra_channel_info,
+                ** processed_extra_channel_params,
             }
             store.add_model_values("discuss.channel", channel_info)
         else:
@@ -148,7 +145,7 @@ class LivechatController(http.Controller):
                 livechat_channel = livechat_channel.with_context(guest=guest)
                 request.update_context(guest=guest)
             channel_vals = livechat_channel._get_livechat_discuss_channel_vals(**operator_info)
-            channel_vals.update(** whitelisted_extra_channel_info)
+            channel_vals.update(** processed_extra_channel_params)
             lang = request.env["res.lang"].search(
                 [("code", "=", request.cookies.get("frontend_lang"))]
             )
