@@ -89,6 +89,9 @@ export class EditorOverlay extends Component {
         }
 
         const container = closestScrollable(editable) || editable.ownerDocument.documentElement;
+        const resizeObserver = new ResizeObserver(() => position.unlock());
+        resizeObserver.observe(container);
+        onWillDestroy(() => resizeObserver.disconnect());
         const positionOptions = {
             position: "bottom-start",
             container: container,
