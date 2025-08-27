@@ -163,13 +163,19 @@ export class LinkPlugin extends Plugin {
                 description: _t("Remove Link"),
                 icon: "fa-unlink",
                 isAvailable: (selection) => {
-                    const linkEl = findInSelection(selection, "a");
-                    return (
-                        !!linkEl &&
-                        !this.isLinkImmutable(linkEl) &&
-                        !this.isUnremovable(linkEl) &&
-                        isHtmlContentSupported(selection)
-                    );
+                    if (!isHtmlContentSupported(selection)) {
+                        return false;
+                    }
+                    for (const node of this.dependencies.selection.getTargetedNodes()) {
+                        const linkEl = closestElement(node, "a");
+                        if (
+                            linkEl &&
+                            !this.isLinkImmutable(linkEl) &&
+                            linkEl.parentElement.isContentEditable
+                        ) {
+                            return true;
+                        }
+                    }
                 },
                 run: this.removeLinkFromSelection.bind(this),
             },
@@ -191,6 +197,7 @@ export class LinkPlugin extends Plugin {
                 id: "unlink",
                 groupId: "link",
                 commandId: "removeLinkFromSelection",
+                isDisabled: () => this.removeLinkFromSelectionIsDisabled(),
             },
             {
                 id: "link",
@@ -203,6 +210,7 @@ export class LinkPlugin extends Plugin {
                 id: "unlink",
                 groupId: "image_link",
                 commandId: "removeLinkFromSelection",
+                isDisabled: () => this.removeLinkFromSelectionIsDisabled(),
             },
         ],
 
@@ -806,7 +814,10 @@ export class LinkPlugin extends Plugin {
     }
 
     isUnremovable(linkEl) {
-        return this.getResource("unremovable_node_predicates").some((p) => p(linkEl));
+        return (
+            this.getResource("unremovable_node_predicates").some((p) => p(linkEl)) ||
+            !linkEl.parentElement.isContentEditable
+        );
     }
 
     /**
@@ -817,7 +828,7 @@ export class LinkPlugin extends Plugin {
             return;
         }
         const cursors = this.dependencies.selection.preserveSelection();
-        if (link && link.isContentEditable) {
+        if (link && link.isContentEditable && link.parentElement.isContentEditable) {
             cursors.update(callbacksForCursorUpdate.unwrap(link));
             unwrapContents(link);
         }
@@ -826,6 +837,15 @@ export class LinkPlugin extends Plugin {
         this.dependencies.history.addStep();
     }
 
+    removeLinkFromSelectionIsDisabled(selection) {
+        for (const node of this.dependencies.selection.getTargetedNodes()) {
+            const linkEl = closestElement(node, "a");
+            if (linkEl && !this.isLinkImmutable(linkEl) && !this.isUnremovable(linkEl)) {
+                return false;
+            }
+        }
+        return true;
+    }
     removeLinkFromSelection() {
         const selection = this.dependencies.split.splitSelection();
 
@@ -898,7 +918,7 @@ export class LinkPlugin extends Plugin {
         }
         const startBlock = closestBlock(startLink);
         const endBlock = closestBlock(endLink);
-        if (startLink && startLink.isConnected) {
+        if (startLink && startLink.isConnected && !this.isUnremovable(startLink)) {
             anchorNode = this.dependencies.split.splitAroundUntil(anchorNode, startLink);
             anchorOffset = direction === DIRECTIONS.RIGHT ? 0 : nodeSize(anchorNode);
             this.dependencies.selection.setSelection(
@@ -907,7 +927,7 @@ export class LinkPlugin extends Plugin {
             );
         }
         // Only split the end link if it was not already done above.
-        if (endLink && endLink.isConnected) {
+        if (endLink && endLink.isConnected && !this.isUnremovable(endLink)) {
             focusNode = this.dependencies.split.splitAroundUntil(focusNode, endLink);
             focusOffset = direction === DIRECTIONS.RIGHT ? nodeSize(focusNode) : 0;
             this.dependencies.selection.setSelection(
@@ -919,7 +939,7 @@ export class LinkPlugin extends Plugin {
         const links = new Set(
             targetedNodes
                 .map((node) => closestElement(node, "a"))
-                .filter((a) => a && a.isContentEditable)
+                .filter((a) => a && a.isContentEditable && !this.isUnremovable(a))
         );
         if (links.size) {
             for (const link of links) {
@@ -1030,7 +1050,10 @@ export class LinkPlugin extends Plugin {
     }
 
     deleteImageLink(imageToDelete) {
-        if (imageToDelete.parentElement.tagName === "A") {
+        if (
+            imageToDelete.parentElement.tagName === "A" &&
+            !this.isUnremovable(imageToDelete.parentElement)
+        ) {
             // If the link is empty after removing the image, remove it.
             const cursors = this.dependencies.selection.preserveSelection();
             cursors.update(callbacksForCursorUpdate.remove(imageToDelete));
