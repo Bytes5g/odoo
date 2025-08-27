@@ -119,7 +119,7 @@ class MailThread(models.AbstractModel):
     '''
     _name = 'mail.thread'
     _description = 'Email Thread'
-    _mail_flat_thread = True  # flatten the discussion history
+    _mail_flat_thread = True  # no free messages
     _mail_thread_customer = False  # subscribe customer when being in post recipients
     _mail_post_access = 'write'  # access required on the document to post on it
     _primary_email = 'email'  # Must be set for the models that can be created by alias
@@ -2319,10 +2319,11 @@ class MailThread(models.AbstractModel):
         # customers should be proposed through suggested recipients.
         author_subscribe = (
             not self.env.context.get('mail_post_autofollow_author_skip') and
-            msg_values['message_type'] not in ('notification', 'user_notification', 'auto_comment') and
+            msg_values['message_type'] not in ('notification', 'user_notification', 'auto_comment', 'out_of_office') and
             subtype_id == self.env['ir.model.data']._xmlid_to_res_id('mail.mt_comment')
         )
         if author_subscribe:
+            # TDE note: somehow propagate "real author" ?
             real_author = self._message_compute_real_author(msg_values['author_id'])
             if real_author and not real_author.partner_share:
                 self._message_subscribe(partner_ids=[real_author.id])
@@ -2951,32 +2952,23 @@ class MailThread(models.AbstractModel):
         return real_author
 
     def _message_compute_parent_id(self, parent_id):
-        # parent management, depending on ``_mail_flat_thread``
-        # ``_mail_flat_thread`` True: no free message. If no parent, find the first
-        # posted message and attach new message to it. If parent, get back to the first
-        # ancestor and attach it. We don't keep hierarchy (one level of threading).
-        # ``_mail_flat_thread`` False: free message = new thread (think of mailing lists).
-        # If parent get up one level to try to flatten threads without completely
-        # removing hierarchy.
+        """ parent management, depending on ``_mail_flat_thread``. If "Flat"
+        and not parent is given, find the right one. Otherwise just check it
+        is a valid parent for the thread. """
         MailMessage_sudo = self.env['mail.message'].sudo()
+        current_ancestor = self.env['mail.message'].sudo()
         if self._mail_flat_thread and not parent_id:
-            parent_message = MailMessage_sudo.search([('res_id', '=', self.id), ('model', '=', self._name), ('message_type', '!=', 'user_notification')], order="id ASC", limit=1)
             # parent_message searched in sudo for performance, only used for id.
             # Note that with sudo we will match message with internal subtypes.
-            parent_id = parent_message.id if parent_message else False
+            current_ancestor = MailMessage_sudo.search(
+                [('res_id', '=', self.id), ('model', '=', self._name), ('message_type', '!=', 'user_notification')],
+                order="id ASC", limit=1,
+            )
         elif parent_id:
-            current_ancestor = MailMessage_sudo.search([('id', '=', parent_id), ('parent_id', '!=', False)])
-            if self._mail_flat_thread:
-                if current_ancestor:
-                    # avoid loops when finding ancestors
-                    processed_list = []
-                    while (current_ancestor.parent_id and current_ancestor.parent_id not in processed_list):
-                        processed_list.append(current_ancestor)
-                        current_ancestor = current_ancestor.parent_id
-                    parent_id = current_ancestor.id
-            else:
-                parent_id = current_ancestor.parent_id.id if current_ancestor.parent_id else parent_id
-        return parent_id
+            current_ancestor = MailMessage_sudo.search(
+                [('id', '=', parent_id), ('model', '=', self._name), ('res_id', '=', self.id)]
+            )
+        return current_ancestor.id
 
     def _message_compute_subject(self):
         """ Get the default subject for a message posted in this record's
@@ -3127,6 +3119,7 @@ class MailThread(models.AbstractModel):
             'force_record_name',
             'force_send',
             'mail_auto_delete',
+            'mail_headers',
             'model_description',
             'notify_author',
             'notify_author_mention',
@@ -3252,12 +3245,17 @@ class MailThread(models.AbstractModel):
         )
 
         recipients_data = self._notify_get_recipients(message, msg_vals=msg_vals, **kwargs)
-        if not recipients_data:
-            return recipients_data
         # cache data fetched by manual query to avoid extra queries when reading user.partner_id
         uid2pid = {r['uid']: r['id'] for r in recipients_data if r['uid']}
         users = self.env['res.users'].browse(uid2pid)
         users._fields['partner_id']._insert_cache(users, uid2pid.values())
+
+        # check for automated content (OOO)
+        self._notify_thread_with_out_of_office(message, recipients_data, msg_vals=msg_vals, **kwargs)
+
+        if not recipients_data:
+            return recipients_data
+
         # if scheduled for later: add in queue instead of generating notifications
         scheduled_date = self._is_notification_scheduled(kwargs.pop('scheduled_date', None))
         if scheduled_date:
@@ -3362,10 +3360,11 @@ class MailThread(models.AbstractModel):
         if not partners_data:
             return True
 
+        additional_values = {'auto_delete': mail_auto_delete}
+        if kwargs.get('mail_headers'):
+            additional_values['headers'] = kwargs['mail_headers']
         base_mail_values = self._notify_by_email_get_base_mail_values(
-            message,
-            partners_data,
-            additional_values={'auto_delete': mail_auto_delete}
+            message, partners_data, additional_values=additional_values,
         )
 
         # Clean the context to get rid of residual default_* keys that could cause issues during
@@ -3750,7 +3749,7 @@ class MailThread(models.AbstractModel):
         history_ancestors = ancestors.sorted(lambda m: (
             not m.is_internal and not m.subtype_id.internal,
             m.message_type in outgoing_types,
-            m.message_type != 'user_notification',  # user notif -> avoid if possible
+            m.message_type not in ('user_notification', 'out_of_office'),  # user notif / out of office -> avoid if possible
         ), reverse=True)  # False before True unless reverse
         # order from oldest to newest
         ancestors = history_ancestors[:3].sorted('id')
@@ -3765,8 +3764,8 @@ class MailThread(models.AbstractModel):
         if additional_values:
             base_mail_values.update(additional_values)
 
-        # prepare headers
-        headers = {}
+        # prepare headers (as sudo as accessing mail.alias.domain, restricted)
+        headers = base_mail_values.get('headers') or {}
         # prepare external emails to modify Msg[To] and enable Reply-All by
         # including external people (aka share partners to notify + emails
         # notified by incoming email (incoming_email_cc and incoming_email_to)
@@ -4278,6 +4277,108 @@ class MailThread(models.AbstractModel):
             link = self[0].get_base_url() + link
 
         return link
+
+    def _notify_thread_with_out_of_office(self, message, recipients_data, msg_vals=False, **kwargs):
+        """ Out-of-office automated answer at posting time. """
+        ooo_messages = self.env['mail.message']
+        # limit OOO generation to comments on valid threads
+        if not self or self._transient:
+            return ooo_messages
+        message_type = msg_vals['message_type'] if 'message_type' in (msg_vals or {}) else message.message_type
+        if message_type not in ('comment', 'email'):
+            return ooo_messages
+
+        # extract internal users being notified to check their OOO status
+        # done manually (not when computing recipients data) as it would be costly
+        # and difficult with potential inheritance (calendar, ...)
+        pids = msg_vals['partner_ids'] if 'partner_ids' in (msg_vals or {}) else message.partner_ids.ids
+        internal_uids = [
+            r['uid'] for r in recipients_data if (
+                r['active'] and
+                r['id'] and r['id'] in pids and
+                r['uid'] and not r['share']
+            )
+        ]
+        additional_users_su = self._notify_thread_with_out_of_office_get_additional_users(message, recipients_data, msg_vals=msg_vals, **kwargs)
+        ooo_users = self.env['res.users'].sudo()
+        users = self.env['res.users'].sudo().browse(internal_uids) | additional_users_su
+        if users:
+            users.fetch(['is_out_of_office'])
+            ooo_users = users.filtered(lambda u: u.is_out_of_office and not is_html_empty(u.out_of_office_message))
+        print('ooo_users', ooo_users)
+        if not ooo_users:
+            return ooo_messages
+
+        # message real author is either a customer, either an internal user using emails only
+        author_id = msg_vals.get('author_id') or message.author_id.id
+        real_author_su = self._message_compute_real_author(author_id).sudo()
+        if not real_author_su.partner_share and not all(u.notification_type == 'email' for u in real_author_su.user_ids):
+            return ooo_messages
+
+        # limit number of real author / recipient exchanges to 1 every 4 days
+        sent_su = self.env['mail.message'].sudo().search([
+            ('author_id', 'in', ooo_users.partner_id.ids),
+            ('message_type', '=', 'out_of_office'),
+            ('partner_ids', 'in', real_author_su.ids),
+            ('date', '>=', self.env.cr.now() - datetime.timedelta(days=4)),
+        ])
+        already_mailed = sent_su.author_id
+
+        # finally send OOO messages
+        original_subject = msg_vals['subject'] if 'subject' in (msg_vals or {}) else message.subject
+        for user in ooo_users.filtered(lambda u: u.partner_id not in already_mailed):
+            body = self.env['ir.qweb']._render(
+                'mail.message_notification_out_of_office',
+                {
+                    # content
+                    'out_of_office_message': user.out_of_office_message,
+                    'replied_body': msg_vals['body'] if 'body' in (msg_vals or {}) else message.body,
+                    'signature': user.signature,
+                    # tools
+                    'is_html_empty': is_html_empty,
+                },
+                minimal_qcontext=True,
+                raise_if_not_found=False,
+            )
+            ooo_messages += self.message_post(
+                author_id=user.partner_id.id,
+                body=body,
+                email_from=user.email_formatted,
+                mail_headers={
+                    'Auto-Submitted': 'auto-replied',
+                    'X-Auto-Response-Suppress': 'All',  # avoid out-of-office (and other automated) replies from MS Exchange
+                },
+                message_type='out_of_office',  # do not use 'auto_comment', like acknowledgements, notably to ease finding them / avoid repetitions
+                notify_author=True,  # as current user could be the one receiving the OOO message
+                notify_skip_followers=True,
+                partner_ids=real_author_su.ids,
+                subject=_('Auto: %(subject)s', subject=(original_subject or self.display_name)),
+                subtype_id=self.env.ref('mail.mt_comment').id,  # TDE check: note ? but what about portal / internal ?
+            )
+        return ooo_messages
+
+    def _notify_thread_with_out_of_office_get_additional_users(self, message, recipients_data, msg_vals=False, **kwargs):
+        # additional users that should warn even if not directly pinged
+        # - record responsible
+        # - parent message author
+        pids = msg_vals['partner_ids'] if 'partner_ids' in (msg_vals or {}) else message.partner_ids.ids
+        additional_users_su = self.env['res.users'].sudo().browse()
+        if self and 'user_id' in self:
+            additional_users_su += self.user_id.sudo()
+
+        parent_msg = self.env['mail.message'].sudo().browse()
+        if msg_vals.get('parent_id'):
+            parent_msg = self.env['mail.message'].sudo().browse(msg_vals['parent_id'])
+        elif 'parent_id' not in msg_vals:
+            parent_msg = message.parent_id
+        if parent_msg:
+            parent_author = parent_msg.author_id and parent_msg.author_id.active and not parent_msg.author_id.partner_share
+            if parent_author.id not in pids:
+                additional_users_su |= parent_author.main_user_id
+
+        print('parent_msg', parent_msg, parent_msg.body, parent_msg.author_id)
+        print('additional_users_su', additional_users_su, additional_users_su.mapped('name'))
+        return additional_users_su
 
     # Notify tools and helpers
     # ------------------------------------------------------------
