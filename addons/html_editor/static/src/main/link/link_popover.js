@@ -97,6 +97,7 @@ export class LinkPopover extends Component {
             textContent + "/" === linkElement.getAttribute("href");
 
         const computedStyle = this.props.document.defaultView.getComputedStyle(linkElement);
+        const currentRelValues = linkElement.rel.split(" ");
         this.state = useState({
             editing: this.props.LinkPopoverState.editing,
             // `.getAttribute("href")` instead of `.href` to keep relative url
@@ -126,8 +127,30 @@ export class LinkPopover extends Component {
             showReplaceTitleBanner: this.props.showReplaceTitleBanner,
             showLabel: !linkElement.childElementCount,
             stripDomain: true,
+            showAdvanceOptions: false,
+            relAttributesOptions: {
+                nofollow: {
+                    description: _t("Tells search engines not to follow this link"),
+                    isChecked: currentRelValues.includes("nofollow"),
+                    showOption: () => true,
+                },
+                noreferrer: {
+                    description: _t("Tells search engines not to follow this link"),
+                    isChecked: currentRelValues.includes("noreferrer"),
+                    showOption: () => true,
+                },
+                sponsored: {
+                    description: _t("Indicates the link is sponsored or paid content"),
+                    isChecked: currentRelValues.includes("sponsored"),
+                    showOption: () => true,
+                },
+                noopener: {
+                    description: _t("Prevents the new page from accessing the original window"),
+                    isChecked: currentRelValues.includes("noopener"),
+                    showOption: (state) => state.linkTarget === "_blank",
+                },
+            }
         });
-
         this.customTextColorState = useState({
             selectedColor: computedStyle.color || DEFAULT_CUSTOM_TEXT_COLOR,
             defaultTab: "solid",
@@ -226,6 +249,14 @@ export class LinkPopover extends Component {
         }
     }
 
+    toggleAdvanceOption() {
+        this.state.showAdvanceOptions = !this.state.showAdvanceOptions;
+    }
+
+    toggleRelAttr(attr) {
+        this.state.relAttributesOptions[attr].isChecked = !this.state.relAttributesOptions[attr].isChecked;
+    }
+    
     onChange() {
         // Apply changes to update the link preview.
         this.props.onChange(
@@ -239,6 +270,9 @@ export class LinkPopover extends Component {
         this.updateDocumentState();
     }
     onClickApply() {
+        const relValue = Object.keys(this.state.relAttributesOptions)
+            .filter(key => this.state.relAttributesOptions[key]?.isChecked)
+            .join(" ");
         this.state.editing = false;
         this.applyDeducedUrl();
         this.props.onApply(
@@ -247,7 +281,8 @@ export class LinkPopover extends Component {
             this.classes,
             this.customStyles,
             this.state.linkTarget,
-            this.state.attachmentId
+            this.state.attachmentId,
+            relValue,
         );
     }
     applyDeducedUrl() {

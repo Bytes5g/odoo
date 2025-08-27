@@ -11,6 +11,34 @@
                     </div>
                 </div>
                 <div t-else="" class="d-flex">
+                    <t t-if="state.showAdvanceOptions">
+                        <div class="o_advance_option_panel">
+                            <div class="o_advance_options_grid">
+                                <button t-if="state.showAdvanceOptions" class="fa fa-angle-left btn btn-secondary border-10" t-on-click="toggleAdvanceOption"/>
+                                    <t t-foreach="Object.entries(state.relAttributesOptions)" t-as="opt" t-key="opt[0]">
+                                        <t t-if="!opt[1].showOption or opt[1].showOption(state)">
+                                            <div class="o_seo_option_row d-flex justify-content-between align-items-center py-1 gap-2">
+                                                <span t-att-title="opt[1].description"><t t-out="opt[0]"/></span>
+                                                <CheckBox
+                                                    value="opt[1].isChecked"
+                                                    onChange="toggleRelAttr.bind(this, opt[0])"/>
+                                            </div>
+                                        </t>
+                                    </t>
+                            </div>
+                            <div class="o_seo_option_row d-flex justify-content-between align-items-center py-1 gap-2">
+                                <t t-if="!state.isDocument || (state.isDocument and !state.directDownload)">
+                                    <span>Open in new tab</span>
+                                    <CheckBox
+                                        value="state.linkTarget === '_blank'"
+                                        onChange="onClickNewWindow.bind(this)"
+                                        className="'target-blank-option'">
+                                    </CheckBox>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                <t t-else="">
                     <div class="col p-2" style="max-width: 250px;">
                         <div class="input-group mb-1" t-att-class="{'d-none': !state.showLabel}">
                             <input t-ref="label"
@@ -105,14 +133,6 @@
                                     Direct download
                                 </CheckBox>
                             </t>
-                            <t t-if="!state.isDocument || (state.isDocument and !state.directDownload)">
-                                <CheckBox
-                                    value="state.linkTarget === '_blank'"
-                                    onChange="onClickNewWindow.bind(this)"
-                                    className="'target-blank-option'">
-                                    Open in new window
-                                </CheckBox>
-                            </t>
                         </t>
                         <t t-if="props.allowStripDomain and isAbsoluteURLInCurrentDomain()">
                             <CheckBox
@@ -122,13 +142,19 @@
                                 Autoconvert to relative link
                             </CheckBox>
                         </t>
-                        <div class="mt-3">
-                            <button class="o_we_apply_link btn btn-sm btn-primary" t-att-disabled="!state.url" t-on-click="onClickApply">Apply</button>
-                            <button class="o_we_discard_link btn btn-sm btn-dark ms-1" t-on-click="props.onDiscard">Discard</button>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div>
+                                <button class="o_we_apply_link btn btn-sm btn-primary" t-att-disabled="!state.url" t-on-click="onClickApply">Apply</button>
+                                <button class="o_we_discard_link btn btn-sm btn-dark ms-1" t-on-click="props.onDiscard">Discard</button>
+                            </div>
+                            <button class="btn btn-link" title="Advanced mode" t-att-disabled="!state.url" t-on-click="toggleAdvanceOption">
+                                <i class="fa fa-gear"></i>
+                            </button>
                         </div>
                     </div>
-                </div>
+                </t>
             </div>
+        </div>
             <div t-else="" style="width: 260px;" data-prevent-closing-overlay="true">
                 <div class="d-flex flex-column p-2">
                     <div class="d-flex">
