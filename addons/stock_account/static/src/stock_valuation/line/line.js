@@ -18,7 +18,8 @@ export class StockValuationReportLine extends Component {
     };
 
     setup() {
-        this.state = useState({ displaySublines: false });
+        this.hasSublines = Boolean(this.props.sublines?.length);
+        this.state = useState({ displaySublines: this.hasSublines });
     }
 
     // Getters -----------------------------------------------------------------

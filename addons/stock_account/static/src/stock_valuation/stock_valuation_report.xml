@@ -60,6 +60,7 @@
             sublines="data.stock_variation.lines"
             displayDebitCredit="true"
             value="data.stock_variation.value"/>
+        <t t-call="stock_account.StockValuationReport.EmptyLine"/>
     </t>
 
     <t t-name="stock_account.StockValuationReport.EndingStock">
@@ -80,6 +81,7 @@
             onClickMethod.bind="openInventoryLoss"
             sublines="data.inventory_loss.lines"
             value="data.inventory_loss.value"/>
+        <t t-call="stock_account.StockValuationReport.EmptyLine"/>
     </t>
 
     <t t-name="stock_account.StockValuationReport.InventoryValuation">
