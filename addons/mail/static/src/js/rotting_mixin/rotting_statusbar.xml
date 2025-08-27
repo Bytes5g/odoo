@@ -1,0 +1,13 @@
+<templates>
+    <t t-name="mail.RottingStatusBarDurationField" t-inherit="mail.StatusBarDurationField" t-inherit-mode="primary">
+        <xpath expr="//*[hasclass('btn btn-secondary o_arrow_button')]" position="attributes">
+            <attribute name="class" add="d-flex align-items-baseline" separator=" "/>
+        </xpath>
+        <xpath expr="//span[@t-if='item.shortTimeInStage']" position="after">
+            <span t-if="item.isSelected and props.record.data.is_rotting" style="pointer-events: all;"
+                class="badge rounded-pill ms-2 small o_mail_resource_rotting_bg" t-att-title="this.title">
+                    <t t-out="props.record.data.rotting_days"/>d
+            </span>
+        </xpath>
+    </t>
+</templates>
