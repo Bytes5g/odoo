@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="website.BreadCrumbOption">
+    <BaseVisibilityOption label.translate="BreadCrumb Position" action="'setWebsiteBreadCrumbVisibility'" setPageWebsiteDirty="'setPageWebsiteDirty'" bgOption="'breadcrumb_color'" textColorOption="'breadcrumb_text_color'" doesPageOptionExist="props.doesPageOptionExist" />
+</t>
+
+</templates>
