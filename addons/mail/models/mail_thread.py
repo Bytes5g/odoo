@@ -2293,7 +2293,6 @@ class MailThread(models.AbstractModel):
             'body': escape(body),  # escape if text, keep if markup
             'message_type': message_type,
             'parent_id': self._message_compute_parent_id(parent_id),
-            'replying_parent_id': parent_id,
             'subject': subject or False,
             'subtype_id': subtype_id,
             # recipients
@@ -3039,7 +3038,6 @@ class MailThread(models.AbstractModel):
             'record_company_id',
             'reply_to',
             'reply_to_force_new',
-            'replying_parent_id',
             'res_id',
             'subject',
             'subtype_id',
