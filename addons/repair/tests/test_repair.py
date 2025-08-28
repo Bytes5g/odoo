@@ -299,6 +299,7 @@ class TestRepair(common.TransactionCase):
 
         lineA.quantity = 2  # quantity = product_uom_qty
         lineC.quantity = 2  # quantity > product_uom_qty (No warning)
+        lineC.picked = True  # changing the quantity of picked item from 0 to 2 cause picked to False
         lineD = self._create_simple_part_move(repair.id, 0.0)
         repair.move_ids |= lineD  # product_uom_qty = 0   : state is cancelled
 
