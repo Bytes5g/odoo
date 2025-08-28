@@ -733,6 +733,7 @@ export class PosOrderline extends Base {
     isSelected() {
         return this.order_id?.uiState?.selected_orderline_uuid === this.uuid;
     }
+<<<<<<< ac2ffc6bec065449f646a2be3f7f948910e196ab
     get canBeRemoved() {
         const decimals = this.models["decimal.precision"].find(
             (dp) => dp.name === "Product Unit"
@@ -755,6 +756,15 @@ export class PosOrderline extends Base {
         }
         this.order_id?.setDirty();
     }
+||||||| 53bdcef4b528f08ce94040f6e5519e1351ee3c14
+=======
+    setDirty(skip = false) {
+        if (this.isPartOfCombo && !skip) {
+            this.getAllLinesInCombo().forEach((line) => line.setDirty(true));
+        }
+        super.setDirty(skip);
+    }
+>>>>>>> efa60a9235089bc6d50c98fd5ba90061d1976af8
 }
 
 registry.category("pos_available_models").add(PosOrderline.pythonModel, PosOrderline);
