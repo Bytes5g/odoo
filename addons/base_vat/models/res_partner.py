@@ -3,9 +3,10 @@ import string
 import re
 import stdnum
 from stdnum.eu.vat import check_vies
-from stdnum.exceptions import InvalidComponent, InvalidChecksum, InvalidFormat
+from stdnum.exceptions import InvalidComponent, InvalidChecksum, InvalidFormat, InvalidLength
 from stdnum.util import clean
 from stdnum import luhn
+from stdnum.do import rnc
 
 import logging
 
@@ -305,6 +306,27 @@ class ResPartner(models.Model):
         if len(number) == 10 and self.__check_vat_al_re.match(number):
             return True
         return False
+
+    @api.model
+    def check_vat_do(self, vat):
+        """
+        Validate Dominican Republic tax numbers:
+        - RNC (9 digits, modulus-11 via stdnum.do.rnc)
+        - Cédula (11 digits, Luhn check)
+        """
+        number = ''.join(ch for ch in vat if ch.isdigit())
+
+        try:
+            rnc.validate(number)
+            return True
+        except (InvalidLength, ValidationError, InvalidChecksum):
+            pass
+
+        try:
+            luhn.validate(number)
+            return True
+        except (ValidationError, InvalidChecksum):
+            return False
 
     __check_tin1_ro_natural_persons = re.compile(r'[1-9]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{6}')
     __check_tin2_ro_natural_persons = re.compile(r'9000\d{9}')
