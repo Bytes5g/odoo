@@ -368,6 +368,8 @@ class PurchaseOrderLine(models.Model):
         description_picking = ''
         if values.get('product_description_variants'):
             description_picking = values['product_description_variants']
+        if values.get('group_id') and not self['move_dest_ids']:
+            return self.env['purchase.order.line']
         lines = self.filtered(
             lambda l: l.propagate_cancel == values['propagate_cancel']
             and (l.orderpoint_id == values['orderpoint_id'] if values['orderpoint_id'] and not values['move_dest_ids'] else True)
