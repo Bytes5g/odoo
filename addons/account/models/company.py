@@ -773,3 +773,9 @@ class ResCompany(models.Model):
         self.ensure_one()
         date_from, date_to = date_utils.get_fiscal_year(current_date, day=self.fiscalyear_last_day, month=int(self.fiscalyear_last_month))
         return {'date_from': date_from, 'date_to': date_to}
+
+    def _map_localized_eu_oss_taxes(self, foreign_tax):
+        """
+        Hook for localization modules to customize taxes mapped via _map_eu_taxes in l10n_eu_oss.
+        """
+        pass
