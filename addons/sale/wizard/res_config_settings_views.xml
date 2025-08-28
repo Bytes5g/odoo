@@ -93,7 +93,7 @@
                                     class="oe_inline"
                                 >
                                     <button
-                                        string="Activate Stripe" class="btn-primary" disabled=""
+                                        string="Activate Stripe" class="btn btn-secondary" disabled=""
                                     />
                                 </div>
                                 <button
@@ -101,17 +101,17 @@
                                     type="action"
                                     name='%(payment.action_payment_provider)d'
                                     icon="oi-arrow-right"
-                                    class="btn-link oe_inline"
+                                    class="btn btn-secondary oe_inline"
                                 />
                             </div>
                             <div
-                                class="mt8"
+                                class="mt8 oe-inline"
                                 invisible="not portal_confirmation_pay or not active_provider_id"
                             >
                                 <button
                                     type="object"
                                     name="action_view_active_provider"
-                                    class="btn-primary col-auto"
+                                    class="btn btn-primary"
                                 >
                                     Configure
                                     <field
@@ -126,7 +126,7 @@
                                     type="action"
                                     name="%(payment.action_payment_provider)d"
                                     icon="oi-arrow-right"
-                                    class="btn-link col-auto"
+                                    class="btn btn-secondary oe-inline"
                                 />
                             </div>
                         </setting>
