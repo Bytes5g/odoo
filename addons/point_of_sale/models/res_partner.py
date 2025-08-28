@@ -1,5 +1,12 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
+<<<<<<< 8c6a24884232e361a728cac9b4555b2151daf9ee
 from odoo import _, api, fields, models
+||||||| aba8779129e9a14b9afda3f2e3132cbb640dad17
+from odoo import api, fields, models
+=======
+from odoo import api, fields, models, _
+from odoo.exceptions import UserError
+>>>>>>> e8ce9245106f5eb195769cc115bff48df11ea779
 
 
 class ResPartner(models.Model):
@@ -120,3 +127,15 @@ class ResPartner(models.Model):
             **super().open_commercial_entity(),
             **({'target': 'new'} if self.env.context.get('target') == 'new' else {}),
         }
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_contains_pos_orders(self):
+        open_pos_sessions = self.env['pos.session'].search([('state', '!=', 'closed')])
+        partners_with_pos_orders = self.filtered(lambda p: p.pos_order_ids and p.pos_order_count > 0)
+        if partners_with_pos_orders and open_pos_sessions:
+            raise UserError(_(
+                "The following contacts %(partner_name)s have PoS orders and there is at least one open PoS session.\n"
+                "Please close the open sessions %(session_name)s before deleting them, or archive the contacts instead.",
+                partner_name=partners_with_pos_orders.mapped('name'),
+                session_name=open_pos_sessions.mapped('name')
+            ))
