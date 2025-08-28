@@ -2,13 +2,12 @@ import { expect, test } from "@odoo/hoot";
 import { animationFrame, Deferred } from "@odoo/hoot-mock";
 import { xml } from "@odoo/owl";
 import { contains, defineModels, fields, models, onRpc } from "@web/../tests/web_test_helpers";
-import {
-    addActionOption,
-    addOption,
-    defineWebsiteModels,
-    setupWebsiteBuilder,
-} from "../../website_helpers";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import {
+    addBuilderAction,
+    addBuilderOption,
+    setupHTMLBuilder,
+} from "@html_builder/../tests/helpers";
 
 class Test extends models.Model {
     _name = "test";
@@ -20,7 +19,6 @@ class Test extends models.Model {
     name = fields.Char();
 }
 
-defineWebsiteModels();
 defineModels([Test]);
 
 test("many2one: async load", async () => {
@@ -31,7 +29,7 @@ test("many2one: async load", async () => {
         [2, "Second"],
         [3, "Third"],
     ]);
-    addActionOption({
+    addBuilderAction({
         testAction: class extends BuilderAction {
             static id = "testAction";
             async load({ value }) {
@@ -48,11 +46,11 @@ test("many2one: async load", async () => {
             }
         },
     });
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<BuilderMany2One action="'testAction'" model="'test'" limit="10"/>`,
     });
-    const { getEditableContent } = await setupWebsiteBuilder(
+    const { getEditableContent } = await setupHTMLBuilder(
         `<div class="test-options-target">b</div>`
     );
     const editableContent = getEditableContent();

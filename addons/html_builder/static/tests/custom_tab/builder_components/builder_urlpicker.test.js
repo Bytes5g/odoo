@@ -1,9 +1,8 @@
 import { after, before, expect, test } from "@odoo/hoot";
 import { xml } from "@odoo/owl";
 import { contains, onRpc } from "@web/../tests/web_test_helpers";
-import { addOption, defineWebsiteModels, setupWebsiteBuilder } from "../../website_helpers";
 
-defineWebsiteModels();
+import { addBuilderOption, setupHTMLBuilder } from "@html_builder/../tests/helpers";
 
 let originalWindowOpen;
 function mockWindowOpen() {
@@ -62,11 +61,11 @@ after(() => {
 });
 
 test("link button opens in new window if url not empty", async () => {
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<WebsiteUrlPicker dataAttributeAction="'url'"/>`,
     });
-    await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+    await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
     await contains(":iframe .test-options-target").click();
 
     await contains(".we-bg-options-container button").click();
@@ -83,11 +82,11 @@ test("opens dropdown when typing /", async () => {
     mockGetSuggestedLinks(() => {
         expect.step("button_immediate_install");
     });
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<WebsiteUrlPicker dataAttributeAction="'url'"/>`,
     });
-    await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+    await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
     await contains(":iframe .test-options-target").click();
 
     await contains(".we-bg-options-container input").edit("/");
@@ -98,11 +97,11 @@ test("opens dropdown when typing /", async () => {
 
 test("selects and commits value from dropdown", async () => {
     mockGetSuggestedLinks();
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<WebsiteUrlPicker dataAttributeAction="'url'"/>`,
     });
-    await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+    await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
     await contains(":iframe .test-options-target").click();
 
     await contains(".we-bg-options-container input").edit("/");
@@ -115,11 +114,11 @@ test("selects and commits value from dropdown", async () => {
 
 test("collects anchors in current page and suggests them", async () => {
     mockGetSuggestedLinks();
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
         template: xml`<WebsiteUrlPicker dataAttributeAction="'url'"/>`,
     });
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <div class="test-options-target">b</div>
         <div id="anchor1" data-anchor="true">anchor1</div>
         <div id="anchor2" data-anchor="true">anchor2</div>

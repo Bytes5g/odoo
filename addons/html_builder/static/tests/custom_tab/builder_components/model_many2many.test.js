@@ -1,10 +1,10 @@
-import { BaseOptionComponent } from "@html_builder/core/utils";
 import { expect, test } from "@odoo/hoot";
 import { animationFrame } from "@odoo/hoot-mock";
-import { reactive, xml } from "@odoo/owl";
-import { contains, defineModels, fields, models, onRpc } from "@web/../tests/web_test_helpers";
+import { xml } from "@odoo/owl";
 import { delay } from "@web/core/utils/concurrency";
-import { addOption, defineWebsiteModels, setupWebsiteBuilder } from "../../website_helpers";
+import { contains, defineModels, fields, models, onRpc } from "@web/../tests/web_test_helpers";
+
+import { addBuilderOption, setupHTMLBuilder } from "@html_builder/../tests/helpers";
 
 class Test extends models.Model {
     _name = "test";
@@ -15,44 +15,44 @@ class Test extends models.Model {
     ];
     name = fields.Char();
 }
+class TestBase extends models.Model {
+    _name = "test.base";
+    _records = [
+        {
+            id: 1,
+            rel: [],
+        },
+    ];
+    rel = fields.Many2many({
+        relation: "test",
+        string: "Test",
+    });
+}
 
-defineWebsiteModels();
-defineModels([Test]);
+defineModels([Test, TestBase]);
 
-test.tags("focus required");
-test("basic many2many: find tag, select tag, unselect tag", async () => {
+test("model many2many: find tag, select tag, unselect tag", async () => {
     onRpc("test", "name_search", () => [
         [1, "First"],
         [2, "Second"],
         [3, "Third"],
     ]);
-    class TestComponent extends BaseOptionComponent {
-        static template = xml`<BasicMany2Many selection="props.selection" model="'test'" setSelection="props.setSelection.bind(this)"/>`;
-        static props = {
-            selection: Array,
-            setSelection: Function,
-        };
-    }
-    const selection = reactive([]);
-    addOption({
+    addBuilderOption({
         selector: ".test-options-target",
-        Component: TestComponent,
-        props: {
-            selection: selection,
-            setSelection(newSelection) {
-                selection.length = 0;
-                for (const item of newSelection) {
-                    selection.push(item);
-                }
-            },
-        },
+        template: xml`<ModelMany2Many baseModel="'test.base'" m2oField="'rel'" recordId="1"/>`,
     });
-    await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+    const { getEditor } = await setupHTMLBuilder(
+        `<div class="test-options-target" data-res-model="test.base" data-res-id="1">b</div>`
+    );
 
     await contains(":iframe .test-options-target").click();
+    const modelEdit = getEditor().shared.cachedModel.useModelEdit({
+        model: "test.base",
+        recordId: 1,
+    });
     expect(".options-container").toBeDisplayed();
     expect("table tr").toHaveCount(0);
-    expect(selection).toEqual([]);
+    expect(modelEdit.get("rel")).toEqual([]);
 
     await contains(".btn.o-dropdown").click();
     expect("input").toHaveCount(1);
@@ -61,7 +61,7 @@ test("basic many2many: find tag, select tag, unselect tag", async () => {
     await animationFrame();
     expect("span.o-dropdown-item").toHaveCount(3);
     await contains("span.o-dropdown-item").click();
-    expect(selection).toEqual([{ id: 1, name: "First", display_name: "First" }]);
+    expect(modelEdit.get("rel")).toEqual([{ id: 1, name: "First", display_name: "First" }]);
     expect("table tr").toHaveCount(1);
 
     await contains(".btn.o-dropdown").click();
@@ -70,14 +70,19 @@ test("basic many2many: find tag, select tag, unselect tag", async () => {
     await animationFrame();
     expect("span.o-dropdown-item").toHaveCount(2);
     await contains("span.o-dropdown-item").click();
-    expect(selection).toEqual([
+    expect(modelEdit.get("rel")).toEqual([
         { id: 1, name: "First", display_name: "First" },
         { id: 2, name: "Second", display_name: "Second" },
     ]);
     expect("table tr").toHaveCount(2);
 
     await contains("button.fa-minus").click();
-    expect(selection).toEqual([{ id: 2, name: "Second", display_name: "Second" }]);
+    expect(modelEdit.get("rel")).toEqual([{ id: 2, name: "Second", display_name: "Second" }]);
+    expect("table tr").toHaveCount(1);
+    expect("table input").toHaveValue("Second");
+
+    await contains(".o-snippets-tabs button").click();
+    await contains(":iframe .test-options-target").click();
     expect("table tr").toHaveCount(1);
     expect("table input").toHaveValue("Second");
 });
