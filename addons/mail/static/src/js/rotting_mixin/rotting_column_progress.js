@@ -5,6 +5,7 @@ export class RottingColumnProgress extends ColumnProgress {
     static props = {
         ...ColumnProgress.props,
         progressBarState: { type: Object },
+        onRotIconClicked: { type: Function },
     };
 
     setup() {
@@ -39,12 +40,6 @@ export class RottingColumnProgress extends ColumnProgress {
      * If that filter exists, it is toggled.
      */
     async onRotIconClick() {
-        const rottingFilter = Object.values(this.env.searchModel.searchItems).find(
-            (filter) =>
-                filter.name === "filter_rotting" || filter.domain === "[('is_rotting', '=', True)]"
-        );
-        if (rottingFilter) {
-            this.env.searchModel.toggleSearchItem(rottingFilter.id);
-        }
+        await this.props.onRotIconClicked(this.props.group);
     }
 }
